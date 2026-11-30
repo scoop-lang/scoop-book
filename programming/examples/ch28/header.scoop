@@ -1,0 +1,18 @@
+#!/usr/bin/env -S scoop run --release
+// 统计每个参数由几个“字”（字素簇）组成。
+// 依赖头之前可以有 shebang、空行和普通注释。
+
+//! dep: scoop:scoop.charset:0.1.0
+
+import scoop.charset.graphemes
+import scoop.collections.*
+
+fun main(args: Array<String>) {
+    val counts = linkedMapOf<String, Long>()
+    for (i in 1L..<args.size) {
+        counts[args[i]] = graphemes(args[i]).size
+    }
+    for ((word, n) in counts) {
+        println(f"${word}: ${n}")
+    }
+}

@@ -1,0 +1,2 @@
+error[E0711]: no applicable candidate for `assertEquals` in star import layer
+cause[E0501]: dependency function `assertEquals`: String is not a subtype of Option<String>

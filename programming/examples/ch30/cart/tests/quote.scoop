@@ -1,0 +1,19 @@
+package book.cart
+
+import scoop.asyncio.*
+import scoop.test.*
+
+@Test
+private class QuoteTests {
+    // 测试方法不能是 suspend：在方法里启动事件循环，再调用挂起函数
+    @Test
+    fun `quotes two items concurrently`() {
+        val total = eventLoop()
+            .run {
+                val tea = async { quote("tea") }
+                val cake = async { quote("cake") }
+                tea.await() + cake.await()
+            }
+        assertEquals(1555L, total)
+    }
+}

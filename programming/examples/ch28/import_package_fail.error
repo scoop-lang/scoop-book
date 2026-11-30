@@ -1,0 +1,2 @@
+error[E0406]: exact import requires an importable binding, not a package namespace
+import scoop.collections

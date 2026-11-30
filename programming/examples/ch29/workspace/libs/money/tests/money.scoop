@@ -1,0 +1,11 @@
+package book.shop.money
+
+import scoop.test.*
+
+@Test
+private class MoneyTests {
+    @Test
+    fun `pads single-digit cents`() {
+        assertEquals("3.05", formatCents(305L))
+    }
+}

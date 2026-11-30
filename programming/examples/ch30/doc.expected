@@ -1,0 +1,58 @@
+# ANCHOR: doc
+$ scoop doc
+warning[W1806]: unknown documentation tag `@author`
+  --> src/length.scoop:24:4
+   |
+24 |  * @author 某人
+   |    ^^^^^^^
+warning[W1810]: documentation reference `Area` cannot be resolved
+ --> src/length.scoop:6:57
+  |
+6 |  * 用 [Length.ofMeters] 或 [Length.ofCentimeters] 创建；面积见 [Area]。
+  |                                                                 ^^^^
+warning[W1812]: documentation tag has no applicable target `c`
+  --> src/length.scoop:22:4
+   |
+22 |  * @param c 第二段
+   |    ^^^^^^
+warning[W1813]: README resource "docs/guide.md" does not exist
+ --> README.md:3:14
+  |
+3 | 长度单位换算。入门示例见 [使用指南](docs/guide.md)。
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+documented target/doc/aarch64-apple-darwin/index.html
+$ ls target/doc/aarch64-apple-darwin
+api
+assets
+c
+index.html
+search.html
+# ANCHOR_END: doc
+# ANCHOR: deny
+$ scoop doc --deny-doc-warnings
+warning[W1806]: unknown documentation tag `@author`
+  --> src/length.scoop:24:4
+   |
+24 |  * @author 某人
+   |    ^^^^^^^
+warning[W1810]: documentation reference `Area` cannot be resolved
+ --> src/length.scoop:6:57
+  |
+6 |  * 用 [Length.ofMeters] 或 [Length.ofCentimeters] 创建；面积见 [Area]。
+  |                                                                 ^^^^
+warning[W1812]: documentation tag has no applicable target `c`
+  --> src/length.scoop:22:4
+   |
+22 |  * @param c 第二段
+   |    ^^^^^^
+warning[W1813]: README resource "docs/guide.md" does not exist
+ --> README.md:3:14
+  |
+3 | 长度单位换算。入门示例见 [使用指南](docs/guide.md)。
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+[退出码 1]
+# ANCHOR_END: deny
+# ANCHOR: fixed
+$ scoop doc --deny-doc-warnings
+documented target/doc/aarch64-apple-darwin/index.html
+# ANCHOR_END: fixed

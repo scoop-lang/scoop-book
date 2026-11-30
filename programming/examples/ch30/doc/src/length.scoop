@@ -1,0 +1,29 @@
+package book.units
+
+/**
+ * 以毫米为单位的长度。
+ *
+ * 用 [Length.ofMeters] 或 [Length.ofCentimeters] 创建；面积见 [Area]。
+ */
+public struct Length(val millimeters: Long) {
+    public companion object {
+        /** 把整米数换算成长度。 */
+        public fun ofMeters(meters: Long): Length = Length(meters * 1000L)
+
+        /** 把整厘米数换算成长度。 */
+        public fun ofCentimeters(centimeters: Long): Length = Length(centimeters * 10L)
+    }
+}
+
+/**
+ * 两段长度之和。
+ *
+ * @param a 第一段
+ * @param c 第二段
+ * @return 总长度
+ * @author 某人
+ */
+public fun add(a: Length, b: Length): Length = Length(a.millimeters + b.millimeters)
+
+/** 内部使用的取整函数，默认不出现在文档中。 */
+fun roundToMeters(length: Length): Long = (length.millimeters + 500L) / 1000L

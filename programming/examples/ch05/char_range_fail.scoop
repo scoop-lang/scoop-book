@@ -1,5 +1,0 @@
-fun main() {
-    for (c in 'a'..'e') {
-        print(c)
-    }
-}

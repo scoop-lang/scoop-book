@@ -1,0 +1,15 @@
+schema = 1
+
+[workspace]
+members = ["libs/money", "apps/cli", "apps/report"]
+default-members = ["apps/cli"]
+
+[workspace.cone]
+group = "book.shop"
+version = "0.2.0"
+license = "MIT"
+
+[workspace.dependencies]
+"book.shop:money" = { path = "libs/money" }
+"scoop:scoop.std" = "0.1.0"
+"scoop:scoop.test" = "0.1.0"

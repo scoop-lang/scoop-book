@@ -1,0 +1,10 @@
+schema = 1
+
+[cone]
+group = { workspace = true }
+name = "cli"
+version = { workspace = true }
+kind = "executable"
+
+[dependencies]
+"book.shop:money" = { workspace = true }

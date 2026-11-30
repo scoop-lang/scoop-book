@@ -1,0 +1,29 @@
+# ANCHOR: check
+$ scoop fmt --check
+needs-format src/cart.scoop
+needs-format tests/cart.scoop
+format check: 1 unchanged, 0 formatted, 2 need formatting, 0 failed
+[退出码 1]
+$ scoop fmt
+formatted src/cart.scoop
+formatted tests/cart.scoop
+format write: 1 unchanged, 2 formatted, 0 need formatting, 0 failed
+$ scoop fmt --check
+format check: 3 unchanged, 0 formatted, 0 need formatting, 0 failed
+# ANCHOR_END: check
+# ANCHOR: failed
+$ scoop fmt --check
+error[E0201]: expected `)`, found `{`
+ --> tests/broken.scoop:1:13
+  |
+1 | fun broken( {
+  |             ^
+error[E0201]: expected `}`, found end of file
+ --> tests/broken.scoop:2:1
+  |
+2 |
+  | ^
+failed tests/broken.scoop
+format check: 3 unchanged, 0 formatted, 0 need formatting, 1 failed
+[退出码 1]
+# ANCHOR_END: failed

@@ -1,0 +1,115 @@
+# ANCHOR: files
+$ find . -type f
+./Cone.toml
+./apps/cli/Cone.toml
+./apps/cli/src/main.scoop
+./apps/report/Cone.toml
+./apps/report/src/main.scoop
+./libs/money/Cone.toml
+./libs/money/src/money.scoop
+./libs/money/tests/money.scoop
+$ cat Cone.toml
+schema = 1
+
+[workspace]
+members = ["libs/money", "apps/cli", "apps/report"]
+default-members = ["apps/cli"]
+
+[workspace.cone]
+group = "book.shop"
+version = "0.2.0"
+license = "MIT"
+
+[workspace.dependencies]
+"book.shop:money" = { path = "libs/money" }
+"scoop:scoop.std" = "0.1.0"
+"scoop:scoop.test" = "0.1.0"
+$ cat libs/money/Cone.toml apps/report/Cone.toml
+schema = 1
+
+[cone]
+group = { workspace = true }
+name = "money"
+version = { workspace = true }
+license = { workspace = true }
+kind = "library"
+
+[test-dependencies]
+"scoop:scoop.test" = { workspace = true }
+schema = 1
+
+[cone]
+group = { workspace = true }
+name = "report"
+version = { workspace = true }
+kind = "executable"
+
+[dependencies]
+"book.shop:money" = { workspace = true }
+"scoop:scoop.std" = { workspace = true }
+# ANCHOR_END: files
+# ANCHOR: members
+$ scoop pm members
+* book.shop:cli:0.2.0 (apps/cli)
+  book.shop:money:0.2.0 (libs/money)
+  book.shop:report:0.2.0 (apps/report)
+# ANCHOR_END: members
+# ANCHOR: select
+$ scoop run --release
+built target/aarch64-apple-darwin/release/book.shop/cli/cli (release)
+cli: 12.50
+$ scoop run -p book.shop:report --release
+built target/aarch64-apple-darwin/release/book.shop/report/report (release)
+report: 3 笔，合计 66.54
+$ scoop run --workspace --release
+error[E2001]: run requires exactly one selected executable
+  help[H2001]: use -p group:name
+[退出码 1]
+$ scoop run --release
+built target/aarch64-apple-darwin/release/book.shop/report/report (release)
+report: 3 笔，合计 66.54
+# ANCHOR_END: select
+# ANCHOR: build
+$ scoop build --workspace --release
+built target/aarch64-apple-darwin/release/book.shop/cli/cli (release)
+built target/aarch64-apple-darwin/release/book.shop/money/money.slib (release)
+built target/aarch64-apple-darwin/release/book.shop/report/report (release)
+$ scoop test -p book.shop:money --release
+built target/aarch64-apple-darwin/release/book.shop/money/tests/money (release)
+money
+  book.shop.money.MoneyTests [passed]
+    pads single-digit cents (tests/money.scoop:7:5) passed
+1 containers, 1 tests: 1 passed, 0 failed, 0 ignored, 0 not run
+$ ls
+Cone.lock
+Cone.toml
+apps
+libs
+target
+$ grep -E '^(root|purpose) =' Cone.lock
+root = "apps/cli"
+purpose = "production"
+root = "apps/report"
+purpose = "production"
+root = "libs/money"
+purpose = "production"
+root = "libs/money"
+purpose = "test"
+# ANCHOR_END: build
+# ANCHOR: not-member
+$ scoop new --group book.shop --no-tests tools/seed
+created tools/seed
+$ scoop pm members
+* book.shop:cli:0.2.0 (apps/cli)
+  book.shop:money:0.2.0 (libs/money)
+  book.shop:report:0.2.0 (apps/report)
+# ANCHOR_END: not-member
+# ANCHOR: missing-key
+$ scoop run -p book.shop:report --release
+error[E2019]: workspace Cone.toml does not define dependency scoop:scoop.json
+  --> apps/report/Cone.toml:12:22
+   |
+12 | "scoop:scoop.json" = { workspace = true }
+   |                      ^^^^^^^^^^^^^^^^^^^^
+[退出码 1]
+# ANCHOR_END: missing-key

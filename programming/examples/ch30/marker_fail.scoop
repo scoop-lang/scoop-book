@@ -1,0 +1,13 @@
+//! dep: scoop:scoop.test:0.1.0
+
+import scoop.test.*
+
+@Test
+class SmokeTests {
+    @Test
+    fun `starts up`() {
+        assertTrue(true)
+    }
+}
+
+fun main() {}

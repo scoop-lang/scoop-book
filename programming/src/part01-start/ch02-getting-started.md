@@ -40,7 +40,7 @@ export PATH="$HOME/.scoop/bin:$PATH"
 如果想安装到别的目录，可以用 `--home DIR` 参数或 `SCOOP_HOME` 环境变量；不想让脚本修改 shell 配置，设置 `SCOOP_NO_MODIFY_PATH=1`。要安装某个确定的版本，把版本号作为参数传给脚本：
 
 ```sh
-curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.0.0-dev.20261123
+curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.0.0-dev.20261201
 ```
 
 ### Windows
@@ -63,7 +63,7 @@ irm https://scoop-lang.org/install.ps1 | iex
 scoop --version
 ```
 
-能看到类似 `scoop 0.0.0-dev.20261123 (…)` 的输出，就说明安装成功了。括号里是工具链的源码版本号，报告问题时可以附上这一行。
+能看到类似 `scoop 0.0.0-dev.20261201 (…)` 的输出，就说明安装成功了。括号里是工具链的源码版本号，报告问题时可以附上这一行。
 
 ## 2.2　管理工具链版本
 
@@ -78,8 +78,8 @@ scoop-install update
 ```sh
 scoop-install show                # 当前状态
 scoop-install toolchain list      # 已安装的版本
-scoop-install default 0.0.0-dev.20261123   # 切换默认版本
-scoop +0.0.0-dev.20261123 --version        # 临时用某个版本执行一条命令
+scoop-install default 0.0.0-dev.20261201   # 切换默认版本
+scoop +0.0.0-dev.20261201 --version        # 临时用某个版本执行一条命令
 ```
 
 默认安装只包含宿主命令、本机目标平台的预编译基础库，以及供语言服务器做源码导航用的库源码。图形界面库、交叉编译用的其他目标平台等可以按需添加，例如 `scoop-install component add gui --target aarch64-apple-darwin`。`scoop-install target list` 和 `scoop-install component list` 会列出可用的选项。
@@ -88,7 +88,7 @@ scoop +0.0.0-dev.20261123 --version        # 临时用某个版本执行一条�
 
 ```toml
 [toolchain]
-version = "0.0.0-dev.20261123"
+version = "0.0.0-dev.20261201"
 targets = ["aarch64-apple-darwin"]
 ```
 

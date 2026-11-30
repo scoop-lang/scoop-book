@@ -1,0 +1,10 @@
+schema = 1
+
+[cone]
+group = "book.shop"
+name = "shop"
+version = "0.1.0"
+kind = "library"
+
+[dependencies]
+"book.money:money" = { path = "../money" }

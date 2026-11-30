@@ -1,0 +1,3 @@
+package org.acme
+
+public fun alpha(): String = greeting("alpha")

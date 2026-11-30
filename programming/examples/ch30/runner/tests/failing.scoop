@@ -1,0 +1,14 @@
+package book.cart
+
+import scoop.test.*
+
+@Test
+private class FailingTests {
+    @Test
+    fun `counts the quantity`() {
+        val cart = Cart()
+        cart.add("cake", 1205L, quantity = 2)
+        println(f"lines: ${cart.size}")
+        assertEquals(1205L, cart.total, Some("one cake"))
+    }
+}

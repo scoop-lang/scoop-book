@@ -1,0 +1,14 @@
+package book.paths
+
+fun joinPath(parts: Array<String>): String {
+    val out = StringBuilder()
+    for (i in 0L..<parts.size) {
+        if (i > 0L) out.append(separator)
+        out.append(parts[i])
+    }
+    return out.toString()
+}
+
+fun main() {
+    println(joinPath(["usr", "local", "bin"]))
+}

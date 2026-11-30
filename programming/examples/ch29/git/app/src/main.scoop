@@ -1,0 +1,7 @@
+package dev.demo
+
+import org.acme.greeting
+
+fun main() {
+    println(greeting("Scoop"))
+}

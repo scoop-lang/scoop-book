@@ -1,0 +1,10 @@
+package book.shop.report
+
+import book.shop.money.formatCents
+import scoop.collections.*
+
+fun main() {
+    val sales = listOf(1250L, 399L, 5005L)
+    val total = sales.fold(0L) { sum, x -> sum + x }
+    println(f"report: ${sales.size} 笔，合计 ${formatCents(total)}")
+}

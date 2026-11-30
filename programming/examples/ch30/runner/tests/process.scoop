@@ -1,0 +1,22 @@
+package book.cart
+
+import scoop.test.*
+
+@Test
+private class ProcessTests {
+    @Test
+    fun `before exit`() {
+        assertTrue(true)
+    }
+
+    @Test
+    fun `calls exit`() {
+        println("bye")
+        exit(3)
+    }
+
+    @Test
+    fun `after exit`() {
+        assertTrue(true)
+    }
+}

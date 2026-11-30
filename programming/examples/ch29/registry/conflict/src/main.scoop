@@ -1,0 +1,8 @@
+package dev.demo
+
+import org.acme.*
+
+fun main() {
+    println(alpha())
+    println(beta())
+}

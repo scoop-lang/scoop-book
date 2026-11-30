@@ -1,0 +1,111 @@
+# ANCHOR: new-app
+$ scoop new --group dev.example hello
+created hello
+$ find hello -type f
+hello/Cone.toml
+hello/src/main.scoop
+hello/tests/basic.scoop
+# ANCHOR_END: new-app
+# ANCHOR: app-files
+$ cat hello/Cone.toml
+schema = 1
+
+[cone]
+group = "dev.example"
+name = "hello"
+version = "0.1.0"
+kind = "executable"
+
+[test-dependencies]
+"scoop:scoop.test" = "0.1.0"
+$ cat hello/src/main.scoop
+package dev.example
+
+fun main() {
+    println(greeting())
+}
+
+fun greeting(): String = "Hello, Scoop!"
+$ cat hello/tests/basic.scoop
+package dev.example
+
+import scoop.test.*
+
+@Test
+private class BasicTests {
+    @Test
+    fun `greeting is ready`() {
+        assertEquals("Hello, Scoop!", greeting())
+    }
+}
+# ANCHOR_END: app-files
+# ANCHOR: app-run
+$ scoop run --release
+built hello/target/aarch64-apple-darwin/release/dev.example/hello/hello (release)
+Hello, Scoop!
+$ scoop test --release
+built hello/target/aarch64-apple-darwin/release/dev.example/hello/tests/hello (release)
+hello
+  dev.example.BasicTests [passed]
+    greeting is ready (tests/basic.scoop:7:5) passed
+1 containers, 1 tests: 1 passed, 0 failed, 0 ignored, 0 not run
+$ ls
+Cone.lock
+Cone.toml
+src
+target
+tests
+# ANCHOR_END: app-run
+# ANCHOR: new-lib
+$ scoop new --group dev.example --kind library --no-tests textkit
+created textkit
+$ find textkit -type f
+textkit/Cone.toml
+textkit/src/lib.scoop
+$ cat textkit/Cone.toml textkit/src/lib.scoop
+schema = 1
+
+[cone]
+group = "dev.example"
+name = "textkit"
+version = "0.1.0"
+kind = "library"
+package dev.example
+
+fun greeting(): String = "Hello, Scoop!"
+$ scoop run textkit --release
+error[E2001]: run requires an executable Cone; the root is a library
+[退出码 1]
+# ANCHOR_END: new-lib
+# ANCHOR: manifest-errors
+$ scoop check hello
+error[E2008]: hello/Cone.toml: invalid Cone.toml: TOML parse error at line 8, column 1
+                |
+              8 | author = "Ada"
+                | ^^^^^^
+              unknown field `author`, expected one of `group`, `name`, `version`, `kind`, `license`, `repository`, `description`, `readme`
+              
+ --> hello/Cone.toml:8:1
+  |
+8 | author = "Ada"
+  | ^^^^^^
+[退出码 1]
+$ scoop check hello
+error[E2010]: invalid Cone coordinate name: segment must start with a lowercase ASCII letter
+ --> hello/Cone.toml:5:8
+  |
+5 | name = "Hello"
+  |        ^^^^^^^
+[退出码 1]
+# ANCHOR_END: manifest-errors
+# ANCHOR: missing-package
+$ cat hello/src/helper.scoop
+fun helper(): Int = 1
+$ scoop check hello
+error[E2007]: source file must declare a package equal to Cone group `dev.example` or one of its subpackages
+ --> hello/src/helper.scoop:1:1
+  |
+1 | fun helper(): Int = 1
+  | ^
+[退出码 1]
+# ANCHOR_END: missing-package

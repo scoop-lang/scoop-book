@@ -1,0 +1,7 @@
+//! dep: scoop:scoop.test:0.1.0
+
+import scoop.test.*
+
+fun main() {
+    assertEquals(4, 2 + 2, "addition")
+}

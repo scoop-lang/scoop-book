@@ -1,0 +1,66 @@
+# ANCHOR: tag
+$ cat app/Cone.toml
+schema = 1
+
+[cone]
+group = "dev.demo"
+name = "app"
+version = "0.1.0"
+kind = "executable"
+
+[dependencies]
+"org.acme:greet" = { git = "file:///srv/git/greet.git", tag = "v1.0.0", subdir = "cones/greet", version = "1.0.0" }
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (git 1.0.0)
+$ scoop pm deps app
+dev.demo:app:0.1.0 [production / aarch64-apple-darwin]
+  dev.demo:app:0.1.0 (path .)
+    -> org.acme:greet:1.0.0
+    -> scoop:scoop.core:0.1.0
+  org.acme:greet:1.0.0 (git file:///srv/git/greet.git#9fa4dddf3412ca3ebb2e5d79b36469b91648814b:cones/greet)
+    -> scoop:scoop.core:0.1.0
+  scoop:scoop.core:0.1.0 (sysroot scoop.core)
+# ANCHOR_END: tag
+# ANCHOR: branch
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (git 1.1.0)
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (git 1.1.0)
+$ scoop pm update app --package org.acme:greet
+dev.demo:app:0.1.0 [production / aarch64-apple-darwin]: 3 packages
+  org.acme:greet: 1.1.0 (git file:///srv/git/greet.git#885965a3d421c462d61fecebf798988263bd7fbd:cones/greet) -> 1.2.0 (git file:///srv/git/greet.git#7985721bf5f2216792d17895ae1474f38a9c8bd1:cones/greet)
+    required by dev.demo:app:0.1.0: declared source from git file:///srv/git/greet.git (branch:main)
+Updated app/Cone.lock
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (git 1.2.0)
+# ANCHOR_END: branch
+# ANCHOR: rev
+$ grep greet app/Cone.toml
+"org.acme:greet" = { git = "file:///srv/git/greet.git", rev = "9fa4dddf34", subdir = "cones/greet" }
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (git 1.0.0)
+$ grep -A4 'kind = "git"' app/Cone.lock
+kind = "git"
+git = "file:///srv/git/greet.git"
+commit = "9fa4dddf3412ca3ebb2e5d79b36469b91648814b"
+subdir = "cones/greet"
+references = ["rev:9fa4dddf34"]
+# ANCHOR_END: rev
+# ANCHOR: version
+$ scoop run app --release
+error[E2110]: dependency resolution failed:
+              dev.demo:app 0.1.0 [path .] depends on org.acme:greet ∅
+                dev.demo:app -> org.acme:greet: dev.demo:app:0.1.0 requires 2.0.0 from git file:///srv/git/greet.git (tag:v1.1.0)
+                  app/Cone.toml (bytes 124..220)
+                  candidate 1.1.0 [git file:///srv/git/greet.git#885965a3d421c462d61fecebf798988263bd7fbd:cones/greet]: does not satisfy 2.0.0
+  --> app/Cone.toml:10:20
+   |
+10 | "org.acme:greet" = { git = "file:///srv/git/greet.git", tag = "v1.1.0", subdir = "cones/greet", version = "2.0.0" }
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[退出码 1]
+# ANCHOR_END: version

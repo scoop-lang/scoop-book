@@ -1,0 +1,18 @@
+schema = 1
+
+[cone]
+group = "book.paths"
+name = "paths"
+version = "0.1.0"
+kind = "executable"
+
+[[sources]]
+path = "src/common"
+
+[[sources]]
+path = "src/os/unix"
+when = { os = ["darwin", "ios", "linux", "hmos"] }
+
+[[sources]]
+path = "src/os/windows"
+when = { os = "windows" }

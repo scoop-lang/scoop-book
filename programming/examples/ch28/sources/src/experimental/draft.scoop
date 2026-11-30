@@ -1,0 +1,4 @@
+package book.paths
+
+// 还没写完的草稿：没有列在 [[sources]] 中，所以不参与编译
+fun draft(): Int = "not yet"

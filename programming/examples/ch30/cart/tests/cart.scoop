@@ -1,0 +1,52 @@
+package book.cart
+
+import scoop.test.*
+
+@Test
+private class CartTests {
+    // 每个用例都会重新创建一个 CartTests，所以每次拿到的都是新的购物车
+    private val cart = Cart()
+
+    @BeforeTest
+    fun fillCart() {
+        cart.add("tea", 350L)
+        cart.add("cake", 1205L, quantity = 2)
+    }
+
+    @Test
+    fun `total sums every line`() {
+        assertEquals(2760L, cart.total)
+    }
+
+    @Test
+    fun `each case starts with a fresh cart`() {
+        cart.add("milk", 199L)
+        assertEquals(3L, cart.size)
+    }
+
+    @Test
+    fun `lines compare by value`() {
+        assertEquals(Line("tea", 350L, 1), cart.line(0L))
+    }
+
+    @Test
+    fun `rejects a non-positive price`() {
+        val error = assertFailsWith<IllegalArgumentException> { cart.add("air", 0L) }
+        assertEquals(Some("price must be positive"), error.message)
+    }
+
+    @Test
+    @Ignore("会员折扣还没有实现")
+    fun `applies the member discount`() {
+        fail(Some("not implemented"))
+    }
+}
+
+@Test
+private class DiscountTests {
+    @Test
+    fun `internal helpers are visible to tests`() {
+        assertEquals(900L, discounted(1000L, 10))
+        assertEquals(0L, discounted(1000L, 100))
+    }
+}

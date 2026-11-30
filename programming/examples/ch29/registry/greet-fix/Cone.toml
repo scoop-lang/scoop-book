@@ -1,0 +1,7 @@
+schema = 1
+
+[cone]
+group = "org.acme"
+name = "greet"
+version = "1.2.1"
+kind = "library"

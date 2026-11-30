@@ -1,0 +1,5 @@
+fun main() {
+    println(listOf(1).size)
+    import scoop.collections.*
+    println(listOf(1, 2).size)
+}

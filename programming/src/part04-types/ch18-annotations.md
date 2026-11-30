@@ -168,7 +168,7 @@ Scoop 没有运行期反射（第 1 章）。取而代之的是一组**编译期
 {{#include ../../examples/ch18/codec.expected}}
 ```
 
-`scoop.json` 不在单文件程序默认可用的库里，所以第一行用 `//! dep:` 声明了依赖（第 29 章）。程序里要注意这几点：
+`scoop.json` 不在单文件程序默认可用的库里，所以第一行用 `//! dep:` 声明了依赖（第 28 章）。程序里要注意这几点：
 
 - `@GenerateWith("scoop.codec", ["ValueEncoder<User>", "ValueDecoder<User>"])` 标在 companion 上。第一个参数是生成器的名字，第二个参数列出要生成的接口，每一项都是完整的类型写法。`GenerateWith` 属于核心库，不需要 import。
 - `public companion object : ValueEncoder<User>, ValueDecoder<User>` 没有花括号体，两个接口方法都还没有实现，正好交给生成器补齐：编码按字段的声明顺序写出一个 record；解码读出全部字段，再用具名实参调用主构造器。生成的方法和手写的方法一样要经过类型检查。

@@ -1,0 +1,11 @@
+schema = 1
+
+[cone]
+group = { workspace = true }
+name = "report"
+version = { workspace = true }
+kind = "executable"
+
+[dependencies]
+"book.shop:money" = { workspace = true }
+"scoop:scoop.std" = { workspace = true }

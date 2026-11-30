@@ -1,0 +1,8 @@
+package book.shop.money
+
+/** 把以分为单位的金额格式化成 “12.50” 这样的文本。 */
+public fun formatCents(cents: Long): String {
+    val rest = cents % 100L
+    val pad = if (rest < 10L) "0" else ""
+    return f"${cents / 100L}.${pad}${rest}"
+}

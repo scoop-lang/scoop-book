@@ -1,0 +1,11 @@
+package book.notes
+
+// 没有写 public：同一个 Cone 的其他文件都能用，但其他 package 要先 import
+fun joinItems(items: Array<String>, prefix: String, separator: String): String {
+    val out = StringBuilder()
+    for (i in 0L..<items.size) {
+        if (i > 0L) out.append(separator)
+        out.append(prefix).append(items[i])
+    }
+    return out.toString()
+}

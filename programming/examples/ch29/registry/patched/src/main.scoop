@@ -1,0 +1,7 @@
+package dev.demo
+
+import org.acme.alpha
+
+fun main() {
+    println(alpha())
+}

@@ -1,0 +1,135 @@
+# ANCHOR: pass
+$ scoop test --release
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+cart
+  book.cart.CartTests [passed]
+    total sums every line (tests/cart.scoop:16:5) passed
+    each case starts with a fresh cart (tests/cart.scoop:21:5) passed
+    lines compare by value (tests/cart.scoop:27:5) passed
+    rejects a non-positive price (tests/cart.scoop:32:5) passed
+    applies the member discount (tests/cart.scoop:38:5) ignored: 会员折扣还没有实现
+  book.cart.DiscountTests [passed]
+    internal helpers are visible to tests (tests/cart.scoop:47:5) passed
+  book.cart.QuoteTests [passed]
+    quotes two items concurrently (tests/quote.scoop:9:5) passed
+3 containers, 7 tests: 6 passed, 0 failed, 1 ignored, 0 not run
+# ANCHOR_END: pass
+# ANCHOR: list
+$ scoop test --release --list
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+cart
+  book.cart.CartTests (tests/cart.scoop:5:1)
+    total sums every line (tests/cart.scoop:16:5)
+    each case starts with a fresh cart (tests/cart.scoop:21:5)
+    lines compare by value (tests/cart.scoop:27:5)
+    rejects a non-positive price (tests/cart.scoop:32:5)
+  book.cart.DiscountTests (tests/cart.scoop:45:1)
+    internal helpers are visible to tests (tests/cart.scoop:47:5)
+  book.cart.QuoteTests (tests/quote.scoop:6:1)
+    quotes two items concurrently (tests/quote.scoop:9:5)
+3 containers, 6 tests, 0 ignored
+# ANCHOR_END: list
+# ANCHOR: fail
+$ scoop test --release
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+cart
+  book.cart.CartTests [passed]
+    total sums every line (tests/cart.scoop:16:5) passed
+    each case starts with a fresh cart (tests/cart.scoop:21:5) passed
+    lines compare by value (tests/cart.scoop:27:5) passed
+    rejects a non-positive price (tests/cart.scoop:32:5) passed
+    applies the member discount (tests/cart.scoop:38:5) ignored: 会员折扣还没有实现
+  book.cart.DiscountTests [passed]
+    internal helpers are visible to tests (tests/cart.scoop:47:5) passed
+  book.cart.FailingTests [failed]
+    counts the quantity (tests/failing.scoop:7:5) failed
+      body at book.cart:cart:0.1.0/tests/failing.scoop:12:9
+      assertEquals: one cake
+      expected: 1205
+      actual: 2410
+      case stdout:
+lines: 1
+  book.cart.QuoteTests [passed]
+    quotes two items concurrently (tests/quote.scoop:9:5) passed
+4 containers, 8 tests: 6 passed, 1 failed, 1 ignored, 0 not run
+[退出码 1]
+# ANCHOR_END: fail
+# ANCHOR: filter
+$ scoop test --release --filter fresh
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+cart
+  book.cart.CartTests [passed]
+    each case starts with a fresh cart (tests/cart.scoop:21:5) passed
+1 containers, 1 tests: 1 passed, 0 failed, 0 ignored, 0 not run
+$ scoop test --release --filter Fresh
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+cart
+0 containers, 0 tests: 0 passed, 0 failed, 0 ignored, 0 not run (no matching tests)
+$ scoop test --release --ignored
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+cart
+  book.cart.CartTests [failed]
+    applies the member discount (tests/cart.scoop:38:5) failed
+      body at book.cart:cart:0.1.0/tests/cart.scoop:41:9
+      fail: not implemented
+1 containers, 1 tests: 0 passed, 1 failed, 0 ignored, 0 not run
+[退出码 1]
+# ANCHOR_END: filter
+# ANCHOR: nocapture
+$ scoop test --release --filter quantity --nocapture
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+lines: 1
+cart
+  book.cart.FailingTests [failed]
+    counts the quantity (tests/failing.scoop:7:5) failed
+      body at book.cart:cart:0.1.0/tests/failing.scoop:12:9
+      assertEquals: one cake
+      expected: 1205
+      actual: 2410
+1 containers, 1 tests: 0 passed, 1 failed, 0 ignored, 0 not run
+[退出码 1]
+# ANCHOR_END: nocapture
+# ANCHOR: exit
+$ scoop test --release --filter exit
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+cart
+  book.cart.ProcessTests [failed]
+    before exit (tests/process.scoop:7:5) passed
+    calls exit (tests/process.scoop:12:5) failed
+      test process ended before the case finished
+      case stdout:
+bye
+    after exit (tests/process.scoop:18:5) not run
+  target failed: test process ended without a completion record
+  process exit: 3
+1 containers, 3 tests: 1 passed, 1 failed, 0 ignored, 1 not run
+[退出码 3]
+# ANCHOR_END: exit
+# ANCHOR: use-process
+$ grep -A3 useProcess tests/process.scoop
+    @Test(useProcess = true)
+    fun `calls exit`() {
+        println("bye")
+        exit(3)
+$ scoop test --release --filter exit
+built target/aarch64-apple-darwin/release/book.cart/cart/tests/cart (release)
+cart
+  book.cart.ProcessTests [failed]
+    before exit (tests/process.scoop:7:5) passed
+    calls exit (tests/process.scoop:12:5) failed
+      test child exited with code 3
+      case stdout:
+bye
+    after exit (tests/process.scoop:18:5) passed
+1 containers, 3 tests: 2 passed, 1 failed, 0 ignored, 0 not run
+[退出码 1]
+# ANCHOR_END: use-process
+# ANCHOR: top-level
+$ scoop test --release
+error[E1706]: a test or lifecycle method must be declared directly in a `@Test` class
+ --> tests/kotlin_style.scoop:5:1
+  |
+5 | @Test
+  | ^^^^^
+[退出码 1]
+# ANCHOR_END: top-level

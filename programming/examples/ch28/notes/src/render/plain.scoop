@@ -1,0 +1,6 @@
+package book.notes.render
+
+import book.notes.joinItems
+import book.notes.model.Note
+
+fun render(note: Note): String = f"${note.title}：${joinItems(note.items, "", "、")}"
