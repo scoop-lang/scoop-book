@@ -1,0 +1,7 @@
+/* 右上角 Scoop 官网链接的 logo，见 site-links.js */
+.scoop-site-logo {
+    width: 1.25em;
+    height: 1.25em;
+    vertical-align: middle;
+    margin-bottom: 0.1em;
+}

@@ -10,4 +10,6 @@ build-dir = "book"
 [output.html]
 # 发布在 https://book.scoop-lang.org/ui/；域名由站点根目录的 site/CNAME 提供
 site-url = "/ui/"
-additional-js = ["theme/scoop-highlight.js"]
+additional-js = ["theme/scoop-highlight.js", "theme/site-links.js"]
+additional-css = ["theme/site-links.css"]
+git-repository-url = "https://github.com/scoop-lang/scoop-book"
