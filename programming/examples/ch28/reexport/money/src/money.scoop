@@ -1,0 +1,9 @@
+package book.money
+
+public struct Money(val cents: Long) : ToString {
+    public override fun toString(): String {
+        val rest = cents % 100L
+        val pad = if (rest < 10L) "0" else ""
+        return f"¥${cents / 100L}.${pad}${rest}"
+    }
+}

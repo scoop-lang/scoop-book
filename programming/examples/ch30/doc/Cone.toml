@@ -1,0 +1,9 @@
+schema = 1
+
+[cone]
+group = "book.units"
+name = "units"
+version = "0.1.0"
+kind = "library"
+description = "长度单位换算"
+license = "MIT"

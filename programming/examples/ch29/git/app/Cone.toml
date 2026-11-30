@@ -1,0 +1,10 @@
+schema = 1
+
+[cone]
+group = "dev.demo"
+name = "app"
+version = "0.1.0"
+kind = "executable"
+
+[dependencies]
+"org.acme:greet" = { git = "file:///srv/git/greet.git", tag = "v1.0.0", subdir = "cones/greet", version = "1.0.0" }

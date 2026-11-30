@@ -1,0 +1,8 @@
+package book.notes.render.markdown
+
+import book.notes.joinItems
+import book.notes.model.Note
+
+fun render(note: Note): String = f"## ${note.title}\n${joinItems(note.items, "- ", "\n")}"
+
+fun footer(note: Note): String = f"（共 ${note.items.size} 项）"

@@ -1,0 +1,3 @@
+package org.acme
+
+public fun greeting(name: String): String = f"Hello, ${name}! (greet @VERSION@)"

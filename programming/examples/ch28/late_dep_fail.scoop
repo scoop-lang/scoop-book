@@ -1,0 +1,7 @@
+import scoop.charset.graphemes
+
+//! dep: scoop:scoop.charset:0.1.0
+
+fun main() {
+    println(graphemes("café").size)
+}

@@ -1,0 +1,3 @@
+package book.notes.model
+
+struct Note(val title: String, val items: Array<String>)

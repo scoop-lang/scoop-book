@@ -1,0 +1,7 @@
+package book.shop.cli
+
+import book.shop.money.formatCents
+
+fun main() {
+    println(f"cli: ${formatCents(1250L)}")
+}

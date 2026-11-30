@@ -1,0 +1,8 @@
+fun area(width: Int, height: Int): Int = width * height
+
+fun main() {
+    var label = "面积"
+    label = "area"
+    val size: Long = 3L
+    println(area(size, 4))
+}

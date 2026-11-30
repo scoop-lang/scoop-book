@@ -1,0 +1,5 @@
+import scoop.collections
+
+fun main() {
+    println(listOf(1, 2).size)
+}

@@ -1,0 +1,14 @@
+schema = 1
+
+[cone]
+group = "book.cart"
+name = "cart"
+version = "0.1.0"
+kind = "library"
+
+[dependencies]
+"scoop:scoop.std" = "0.1.0"
+
+[test-dependencies]
+"scoop:scoop.test" = "0.1.0"
+"scoop:scoop.asyncio" = "0.1.0"

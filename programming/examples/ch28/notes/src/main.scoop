@@ -1,0 +1,18 @@
+package book.notes
+
+import book.notes.model.Note
+import book.notes.render.render
+import book.notes.render.markdown.render as markdown
+
+fun main() {
+    val note = Note("周末", ["买菜", "修自行车"])
+    println(render(note))
+    println(markdown(note))
+    println(exportMarkdown(note))
+}
+
+fun exportMarkdown(note: Note): String {
+    // 块级 import 只在这个块中生效：从这里开始，render 指 Markdown 版本
+    import book.notes.render.markdown.*
+    return f"${render(note)}\n${footer(note)}"
+}

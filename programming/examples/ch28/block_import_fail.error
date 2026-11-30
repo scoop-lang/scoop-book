@@ -1,0 +1,2 @@
+error[E0401]: unknown function `listOf`
+2 |     println(listOf(1).size)

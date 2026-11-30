@@ -1,0 +1,8 @@
+package book.cart
+
+import scoop.test.*
+
+@Test
+fun `top level test`() {
+    assertTrue(true)
+}

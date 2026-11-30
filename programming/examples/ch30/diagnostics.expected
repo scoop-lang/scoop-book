@@ -1,0 +1,117 @@
+# ANCHOR: human
+$ cat area.scoop
+fun area(width: Int, height: Int): Int = width * height
+
+fun main() {
+    var label = "面积"
+    label = "area"
+    val size: Long = 3L
+    println(area(size, 4))
+}
+$ scoop check area.scoop
+error[E0711]: no applicable candidate for `area` in current-unit top-level candidate layer
+ --> area.scoop:7:18
+  |
+7 |     println(area(size, 4))
+  |                  ^^^^
+note[N0002]: fun area(width: Int, height: Int): Int
+ --> area.scoop:1:1
+  |
+1 | fun area(width: Int, height: Int): Int = width * height
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cause[E0501]: argument for `width` has type Long, which is not a subtype of Int
+ --> area.scoop:7:18
+  |
+7 |     println(area(size, 4))
+  |                  ^^^^
+[退出码 1]
+# ANCHOR_END: human
+# ANCHOR: json
+$ scoop check area.scoop --message-format json 2> diagnostics.jsonl
+[退出码 1]
+$ jq . diagnostics.jsonl
+{
+  "code": "E0711",
+  "display": {
+    "column": 18,
+    "end": 159,
+    "line": 7,
+    "path": "area.scoop",
+    "start": 155
+  },
+  "kind": "diagnostic",
+  "message": "no applicable candidate for `area` in current-unit top-level candidate layer",
+  "notes": [
+    {
+      "code": "N0002",
+      "display": {
+        "column": 1,
+        "end": 55,
+        "line": 1,
+        "path": "area.scoop",
+        "start": 0
+      },
+      "kind": "note",
+      "message": "fun area(width: Int, height: Int): Int",
+      "notes": [
+        {
+          "code": "E0501",
+          "display": {
+            "column": 18,
+            "end": 159,
+            "line": 7,
+            "path": "area.scoop",
+            "start": 155
+          },
+          "kind": "cause",
+          "message": "argument for `width` has type Long, which is not a subtype of Int",
+          "notes": [],
+          "origin": {
+            "cone": "00769af7cd4a85d98841cd63dabb8e73c4d41bce56f5e225f7295dd27c3f39b6",
+            "end": 159,
+            "kind": "source",
+            "path": "main.scoop",
+            "start": 155
+          }
+        }
+      ],
+      "origin": {
+        "cone": "00769af7cd4a85d98841cd63dabb8e73c4d41bce56f5e225f7295dd27c3f39b6",
+        "end": 55,
+        "kind": "source",
+        "path": "main.scoop",
+        "start": 0
+      }
+    }
+  ],
+  "origin": {
+    "cone": "00769af7cd4a85d98841cd63dabb8e73c4d41bce56f5e225f7295dd27c3f39b6",
+    "end": 159,
+    "kind": "source",
+    "path": "main.scoop",
+    "start": 155
+  },
+  "schema": 2,
+  "severity": "error"
+}
+# ANCHOR_END: json
+# ANCHOR: jq
+$ jq -r '.. | objects | select(has("code")) | "\(.kind) \(.code) \(.display.line):\(.display.column)"' diagnostics.jsonl
+diagnostic E0711 7:18
+note N0002 1:1
+cause E0501 7:18
+# ANCHOR_END: jq
+# ANCHOR: warning
+$ scoop check area.scoop
+warning[W0801]: value assigned to `label` is never read
+ --> area.scoop:4:9
+  |
+4 |     var label = "面积"
+  |         ^^^^^
+warning[W0801]: value assigned to `label` is never read
+ --> area.scoop:5:5
+  |
+5 |     label = "area"
+  |     ^^^^^
+checked scoop:single-file:0.0.0 (production)
+# ANCHOR_END: warning

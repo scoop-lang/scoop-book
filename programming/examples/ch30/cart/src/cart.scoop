@@ -1,0 +1,43 @@
+package book.cart
+
+import scoop.collections.*
+
+/** 购物车中的一行：商品、单价（分）和数量。 */
+public struct Line(val item: String, val cents: Long, val quantity: Int)
+
+/** 购物车：记录商品并计算总价。 */
+public class Cart public constructor() {
+    private val entries = ArrayList<Line>()
+
+    /**
+     * 加入商品。
+     *
+     * @throws IllegalArgumentException 单价不是正数，或数量小于 1
+     */
+    public fun add(item: String, cents: Long, quantity: Int = 1) {
+        if (cents <= 0L) throw IllegalArgumentException(Some("price must be positive"))
+        if (quantity < 1) throw IllegalArgumentException(Some("quantity must be at least 1"))
+        entries.add(Line(item, cents, quantity))
+    }
+
+    /** 已加入的行数。 */
+    public val size: Long
+        get() = entries.size
+
+    /** 第 [index] 行。 */
+    public fun line(index: Long): Line = entries[index]
+
+    /** 总价，单位为分。 */
+    public val total: Long
+        get() = entries.fold(0L) { sum, line -> sum + line.cents * line.quantity.toLong() }
+}
+
+/** 查询商品的单价（分）。真实的实现可能要访问网络，所以是挂起函数。 */
+public suspend fun quote(item: String): Long = when (item) {
+    "tea" -> 350L
+    "cake" -> 1205L
+    else -> 0L
+}
+
+// 没有 public：只在本 Cone 内可见，测试也能直接调用
+fun discounted(cents: Long, percent: Int): Long = cents * (100 - percent).toLong() / 100L

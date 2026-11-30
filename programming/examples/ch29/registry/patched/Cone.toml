@@ -1,0 +1,16 @@
+schema = 1
+
+[cone]
+group = "dev.demo"
+name = "patched"
+version = "0.1.0"
+kind = "executable"
+
+[registry]
+default = "http://127.0.0.1:8765/"
+
+[dependencies]
+"org.acme:alpha" = "1.0.0"
+
+[overrides]
+"org.acme:greet" = { path = "../greet-fix" }

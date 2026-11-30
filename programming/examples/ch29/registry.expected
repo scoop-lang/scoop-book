@@ -1,0 +1,305 @@
+# ANCHOR: site
+$ find site -type f
+site/archives/org.acme/alpha/1.0.0.tar.zst
+site/archives/org.acme/beta/1.0.0.tar.zst
+site/archives/org.acme/greet/1.0.0.tar.zst
+site/archives/org.acme/greet/1.1.0.tar.zst
+site/archives/org.acme/greet/1.1.1.tar.zst
+site/archives/org.acme/greet/1.2.0.tar.zst
+site/archives/org.acme/greet/2.0.0.tar.zst
+site/config.json
+site/packages/org.acme/alpha.json
+site/packages/org.acme/beta.json
+site/packages/org.acme/greet.json
+# ANCHOR_END: site
+# ANCHOR: first-run
+$ cat app/Cone.toml
+schema = 1
+
+[cone]
+group = "dev.demo"
+name = "app"
+version = "0.1.0"
+kind = "executable"
+
+[registry]
+default = "http://127.0.0.1:8765/"
+
+[dependencies]
+"org.acme:greet" = "1.0.0"
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (greet 1.2.0)
+# ANCHOR_END: first-run
+# ANCHOR: lock
+$ cat app/Cone.lock
+format = 1
+
+[[resolutions]]
+root = "."
+purpose = "production"
+target = "aarch64-apple-darwin"
+root-coordinate = "dev.demo:app:0.1.0"
+
+[[resolutions.nodes]]
+coordinate = "dev.demo:app:0.1.0"
+kind = "executable"
+dependencies = [
+    "org.acme:greet:1.2.0",
+    "scoop:scoop.core:0.1.0",
+]
+test-dependencies = []
+
+[resolutions.nodes.source]
+kind = "path"
+path = "."
+
+[[resolutions.nodes]]
+coordinate = "org.acme:greet:1.2.0"
+kind = "library"
+dependencies = ["scoop:scoop.core:0.1.0"]
+test-dependencies = []
+
+[resolutions.nodes.source]
+kind = "registry"
+registry = "http://127.0.0.1:8765/"
+archive = "archives/org.acme/greet/1.2.0.tar.zst"
+sha256 = "…"
+
+[[resolutions.nodes]]
+coordinate = "scoop:scoop.core:0.1.0"
+kind = "library"
+dependencies = []
+test-dependencies = []
+
+[resolutions.nodes.source]
+kind = "sysroot"
+name = "scoop.core"
+# ANCHOR_END: lock
+# ANCHOR: deps
+$ scoop pm deps app
+dev.demo:app:0.1.0 [production / aarch64-apple-darwin]
+  dev.demo:app:0.1.0 (path .)
+    -> org.acme:greet:1.2.0
+    -> scoop:scoop.core:0.1.0
+  org.acme:greet:1.2.0 (registry http://127.0.0.1:8765/)
+    -> scoop:scoop.core:0.1.0
+  scoop:scoop.core:0.1.0 (sysroot scoop.core)
+$ scoop pm deps app --why org.acme:greet
+dev.demo:app:0.1.0 [production / aarch64-apple-darwin]
+  org.acme:greet:1.2.0 (registry http://127.0.0.1:8765/): locked selection
+    dev.demo:app:0.1.0 -> org.acme:greet:1.2.0: requires 1.0.0 from registry http://127.0.0.1:8765/
+      app/Cone.toml (bytes 172..179)
+# ANCHOR_END: deps
+# ANCHOR: requirements
+"1.0.0"              Hello, Scoop! (greet 1.2.0)
+"~1.1.0"             Hello, Scoop! (greet 1.1.1)
+"=1.1.0"             Hello, Scoop! (greet 1.1.0)
+">=1.0.0, <1.2.0"    Hello, Scoop! (greet 1.1.1)
+"2.0.0"              Hello, Scoop! (greet 2.0.0)
+# ANCHOR_END: requirements
+# ANCHOR: bad-requirement
+$ scoop run app --release
+error[E2015]: app/Cone.toml: expected a complete major.minor.patch version: unexpected end of input while parsing minor version number
+  --> app/Cone.toml:13:20
+   |
+13 | "org.acme:greet" = "1.2"
+   |                    ^^^^^
+[退出码 1]
+# ANCHOR_END: bad-requirement
+# ANCHOR: sticky
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (greet 1.2.0)
+# ANCHOR_END: sticky
+# ANCHOR: update
+$ scoop pm update app --package org.acme:greet
+dev.demo:app:0.1.0 [production / aarch64-apple-darwin]: 3 packages
+  org.acme:greet: 1.2.0 (registry http://127.0.0.1:8765/) -> 1.3.0 (registry http://127.0.0.1:8765/)
+    required by dev.demo:app:0.1.0: 1.0.0 from registry http://127.0.0.1:8765/
+Updated app/Cone.lock
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (greet 1.3.0)
+# ANCHOR_END: update
+# ANCHOR: yank
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (greet 1.3.0)
+$ scoop pm update app --package org.acme:greet
+dev.demo:app:0.1.0 [production / aarch64-apple-darwin]: 3 packages
+  org.acme:greet: 1.3.0 (registry http://127.0.0.1:8765/) -> 1.2.0 (registry http://127.0.0.1:8765/)
+    required by dev.demo:app:0.1.0: 1.0.0 from registry http://127.0.0.1:8765/
+Updated app/Cone.lock
+# ANCHOR_END: yank
+# ANCHOR: precise
+$ scoop pm update app --package org.acme:greet --precise 1.1.0
+dev.demo:app:0.1.0 [production / aarch64-apple-darwin]: 3 packages
+  org.acme:greet: 1.2.0 (registry http://127.0.0.1:8765/) -> 1.1.0 (registry http://127.0.0.1:8765/)
+    required by dev.demo:app:0.1.0: 1.0.0 from registry http://127.0.0.1:8765/
+Updated app/Cone.lock
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (greet 1.1.0)
+$ scoop pm update app --package org.acme:greet --precise 2.0.0
+error[E2110]: dependency resolution failed:
+dev.demo:app 0.1.0 [path .] depends on org.acme:greet ∅
+  dev.demo:app -> org.acme:greet: dev.demo:app:0.1.0 requires 1.0.0 from registry http://127.0.0.1:8765/
+    app/Cone.toml (bytes 172..179)
+    candidate 1.0.0 [registry http://127.0.0.1:8765/]: excluded by lock, update, or yank policy
+    candidate 1.1.0 [registry http://127.0.0.1:8765/]: excluded by lock, update, or yank policy
+    candidate 1.1.1 [registry http://127.0.0.1:8765/]: excluded by lock, update, or yank policy
+    candidate 1.2.0 [registry http://127.0.0.1:8765/]: excluded by lock, update, or yank policy
+    candidate 1.3.0 [registry http://127.0.0.1:8765/]: excluded by lock, update, or yank policy
+    candidate 2.0.0 [registry http://127.0.0.1:8765/]: does not satisfy 1.0.0
+  at app/Cone.toml (bytes 172..179)
+[退出码 1]
+# ANCHOR_END: precise
+# ANCHOR: locked
+$ scoop build app --release --locked
+error[E2110]: dependency resolution failed:
+              dev.demo:app 0.1.0 [path .] depends on org.acme:greet ∅
+                dev.demo:app -> org.acme:greet: dev.demo:app:0.1.0 requires =1.0.0 from registry http://127.0.0.1:8765/
+                  app/Cone.toml (bytes 172..180)
+                  candidate 1.0.0 [registry http://127.0.0.1:8765/]: excluded by lock, update, or yank policy
+                  candidate 1.1.0 [registry http://127.0.0.1:8765/]: does not satisfy =1.0.0
+                  candidate 1.1.1 [registry http://127.0.0.1:8765/]: does not satisfy =1.0.0; excluded by lock, update, or yank policy
+                  candidate 1.2.0 [registry http://127.0.0.1:8765/]: does not satisfy =1.0.0; excluded by lock, update, or yank policy
+                  candidate 1.3.0 [registry http://127.0.0.1:8765/]: does not satisfy =1.0.0; excluded by lock, update, or yank policy
+                  candidate 2.0.0 [registry http://127.0.0.1:8765/]: does not satisfy =1.0.0; excluded by lock, update, or yank policy
+  --> app/Cone.toml:13:20
+   |
+13 | "org.acme:greet" = "=1.0.0"
+   |                    ^^^^^^^^
+help[H2101]: Cone.lock cannot satisfy the current requirements; run scoop pm resolve
+[退出码 1]
+# ANCHOR_END: locked
+# ANCHOR: frozen
+$ scoop run app --release --frozen
+error[E2112]: registry index for org.acme:greet at http://127.0.0.1:8765/ is not cached
+  --> app/Cone.toml:13:20
+   |
+13 | "org.acme:greet" = "1.0.0"
+   |                    ^^^^^^^
+help[H2101]: resolve without --offline
+[退出码 1]
+$ scoop pm fetch app
+dev.demo:app:0.1.0 [production / aarch64-apple-darwin]: 3 packages
+Using app/Cone.lock
+$ scoop run app --release --frozen
+built app/target/aarch64-apple-darwin/release/dev.demo/app/app (release)
+Hello, Scoop! (greet 1.1.0)
+# ANCHOR_END: frozen
+# ANCHOR: conflict
+$ cat conflict/Cone.toml
+schema = 1
+
+[cone]
+group = "dev.demo"
+name = "conflict"
+version = "0.1.0"
+kind = "executable"
+
+[registry]
+default = "http://127.0.0.1:8765/"
+
+[dependencies]
+"org.acme:alpha" = "1.0.0"
+"org.acme:beta" = "1.0.0"
+$ scoop run conflict --release
+error[E2110]: dependency resolution failed:
+              Because org.acme:beta 1.0.0 [registry http://127.0.0.1:8765/] depends on org.acme:greet 2.0.0 [registry http://127.0.0.1:8765/] and org.acme:alpha 1.0.0 [registry http://127.0.0.1:8765/] depends on org.acme:greet 1.0.0 [registry http://127.0.0.1:8765/] | 1.1.0 [registry http://127.0.0.1:8765/] | 1.1.1 [registry http://127.0.0.1:8765/] | 1.2.0 [registry http://127.0.0.1:8765/], org.acme:alpha 1.0.0 [registry http://127.0.0.1:8765/], org.acme:beta 1.0.0 [registry http://127.0.0.1:8765/] are incompatible.
+              And because dev.demo:conflict 0.1.0 [path .] depends on org.acme:alpha 1.0.0 [registry http://127.0.0.1:8765/] and dev.demo:conflict 0.1.0 [path .] depends on org.acme:beta 1.0.0 [registry http://127.0.0.1:8765/], dev.demo:conflict 0.1.0 [path .] is forbidden.
+                dev.demo:conflict -> org.acme:alpha: dev.demo:conflict:0.1.0 requires 1.0.0 from registry http://127.0.0.1:8765/
+                  conflict/Cone.toml (bytes 177..184)
+                  candidate 1.0.0 [registry http://127.0.0.1:8765/]: other version or source constraints conflict
+                dev.demo:conflict -> org.acme:beta: dev.demo:conflict:0.1.0 requires 1.0.0 from registry http://127.0.0.1:8765/
+                  conflict/Cone.toml (bytes 203..210)
+                  candidate 1.0.0 [registry http://127.0.0.1:8765/]: other version or source constraints conflict
+                dev.demo:conflict -> org.acme:alpha -> org.acme:greet: org.acme:alpha:1.0.0 requires 1.0.0 from registry http://127.0.0.1:8765/
+                  candidate 1.0.0 [registry http://127.0.0.1:8765/]: other version or source constraints conflict
+                  candidate 1.1.0 [registry http://127.0.0.1:8765/]: other version or source constraints conflict
+                  candidate 1.1.1 [registry http://127.0.0.1:8765/]: other version or source constraints conflict
+                  candidate 1.2.0 [registry http://127.0.0.1:8765/]: other version or source constraints conflict
+                  candidate 1.3.0 [registry http://127.0.0.1:8765/]: excluded by lock, update, or yank policy
+                  candidate 2.0.0 [registry http://127.0.0.1:8765/]: does not satisfy 1.0.0
+                dev.demo:conflict -> org.acme:beta -> org.acme:greet: org.acme:beta:1.0.0 requires 2.0.0 from registry http://127.0.0.1:8765/
+                  candidate 1.0.0 [registry http://127.0.0.1:8765/]: does not satisfy 2.0.0
+                  candidate 1.1.0 [registry http://127.0.0.1:8765/]: does not satisfy 2.0.0
+                  candidate 1.1.1 [registry http://127.0.0.1:8765/]: does not satisfy 2.0.0
+                  candidate 1.2.0 [registry http://127.0.0.1:8765/]: does not satisfy 2.0.0
+                  candidate 1.3.0 [registry http://127.0.0.1:8765/]: does not satisfy 2.0.0; excluded by lock, update, or yank policy
+                  candidate 2.0.0 [registry http://127.0.0.1:8765/]: other version or source constraints conflict
+  --> conflict/Cone.toml:13:20
+   |
+13 | "org.acme:alpha" = "1.0.0"
+   |                    ^^^^^^^
+note[N0001]: related declaration
+  --> conflict/Cone.toml:14:19
+   |
+14 | "org.acme:beta" = "1.0.0"
+   |                   ^^^^^^^
+[退出码 1]
+# ANCHOR_END: conflict
+# ANCHOR: overrides
+$ cat patched/Cone.toml
+schema = 1
+
+[cone]
+group = "dev.demo"
+name = "patched"
+version = "0.1.0"
+kind = "executable"
+
+[registry]
+default = "http://127.0.0.1:8765/"
+
+[dependencies]
+"org.acme:alpha" = "1.0.0"
+
+[overrides]
+"org.acme:greet" = { path = "../greet-fix" }
+$ scoop run patched --release
+built patched/target/aarch64-apple-darwin/release/dev.demo/patched/patched (release)
+Hello, alpha! (greet 1.2.1, local fix)
+$ scoop pm deps patched --why org.acme:greet
+dev.demo:patched:0.1.0 [production / aarch64-apple-darwin]
+  org.acme:greet:1.2.1 (path ../greet-fix): locked selection
+    dev.demo:patched:0.1.0 -> org.acme:alpha:1.0.0 -> org.acme:greet:1.2.1: requires 1.0.0 from path greet-fix
+      patched/Cone.toml (bytes 216..241)
+# ANCHOR_END: overrides
+# ANCHOR: edit
+$ scoop pm add org.acme:alpha --version 1.0.0
+Added org.acme:alpha to edit/Cone.toml
+$ scoop pm add scoop:scoop.test --version 0.1.0 --purpose test
+Added scoop:scoop.test to edit/Cone.toml
+$ scoop pm add org.acme:greet --version "~1.1.0"
+Added org.acme:greet to edit/Cone.toml
+$ cat Cone.toml
+schema = 1
+
+[cone]
+group = "dev.demo"
+name = "app"
+version = "0.1.0"
+kind = "executable"
+
+[registry]
+default = "http://127.0.0.1:8765/"
+
+[dependencies]
+# 问候语
+"org.acme:greet" = "~1.1.0" # 兼容 1.x
+"org.acme:alpha" = "1.0.0"
+
+[test-dependencies]
+"scoop:scoop.test" = "0.1.0"
+$ scoop pm remove org.acme:alpha
+Removed org.acme:alpha from edit/Cone.toml
+$ scoop pm remove org.acme:alpha
+error[E2014]: org.acme:alpha is not declared in [dependencies] of edit/Cone.toml
+[退出码 1]
+$ ls
+Cone.toml
+src
+# ANCHOR_END: edit

@@ -1,0 +1,33 @@
+# ANCHOR: run
+$ scoop run app --release
+built app/target/aarch64-apple-darwin/release/book.app/app/app (release)
+合计 ¥15.55
+# ANCHOR_END: run
+# ANCHOR: no-reexport
+$ scoop run app --release
+error[E0401]: unknown type `Money`
+ --> app/src/main.scoop:6:14
+  |
+6 |     val sum: Money = total(["tea", "cake"])
+  |              ^^^^^
+[退出码 1]
+# ANCHOR_END: no-reexport
+# ANCHOR: transitive
+$ cat app/src/main.scoop
+package book.app
+
+import book.shop.*
+import book.money.Money
+
+fun main() {
+    val sum: Money = total(["tea", "cake"])
+    println(f"合计 ${sum}")
+}
+$ scoop run app --release
+error[E0406]: import target is not available in the current compilation unit
+ --> app/src/main.scoop:4:8
+  |
+4 | import book.money.Money
+  |        ^^^^^^^^^^^^^^^^
+[退出码 1]
+# ANCHOR_END: transitive

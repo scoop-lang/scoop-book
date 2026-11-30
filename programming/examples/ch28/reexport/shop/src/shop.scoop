@@ -1,0 +1,18 @@
+package book.shop
+
+// 把 money 的 Money 以 book.shop.Money 的名字转发出去
+public import book.money.Money
+
+public fun price(item: String): Money = when (item) {
+    "tea" -> Money(350L)
+    "cake" -> Money(1205L)
+    else -> Money(0L)
+}
+
+public fun total(items: Array<String>): Money {
+    var cents = 0L
+    for (item in items) {
+        cents += price(item).cents
+    }
+    return Money(cents)
+}

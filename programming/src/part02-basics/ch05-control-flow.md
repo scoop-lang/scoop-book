@@ -2,7 +2,7 @@
 
 控制流是 Kotlin 开发者最不需要重新学习的部分：`if`、`when`、`for`、`while`、`do-while`、`break`、`continue`、`return`，写法几乎和 Kotlin 一模一样，`if` 和 `when` 也同样是表达式。
 
-不过，有几处细节和 Kotlin 不同，而且大多会在你第一次照搬 Kotlin 代码时以编译错误的形式出现：容器的下标是 `Long`，`0 until list.size` 编译不过；没有 `indices`、`withIndex()`、`repeat` 这些便利函数；`Char` 没有区间；分支类型不一致时得到的 `Any` 不能直接打印。本章把这些细节和基本用法一起讲清楚：
+不过，有几处细节和 Kotlin 不同，而且大多会在你第一次照搬 Kotlin 代码时以编译错误的形式出现：容器的下标是 `Long`，`0 until list.size` 编译不过；没有 `indices`、`withIndex()`、`repeat` 这些便利函数；分支类型不一致时得到的 `Any` 不能直接打印。本章把这些细节和基本用法一起讲清楚：
 
 - `if` 和 `when` 作为表达式时的规则：什么时候必须有 `else`；
 - `when` 的普通条件分支：按值、按区间、无 subject 的条件；
@@ -175,21 +175,23 @@ Scoop 提供 Kotlin 中常用的几种区间写法：
 
 区间的类型取决于端点的类型：`Int` 的区间是 `IntRange`，`Long` 的区间是 `LongRange`（还有无符号的 `UIntRange` 和 `ULongRange`）。它们是不同的类型，两个端点的类型必须相同：`0..10L` 这种混合写法会报错，因为数值之间没有隐式转换（第 3 章）。
 
-Scoop **没有 `Char` 区间**：
+`Char` 也可以组成区间，类型是 `CharRange`，写法和整数区间相同：
 
 ```scoop
-{{#include ../../examples/ch05/char_range_fail.scoop}}
+{{#include ../../examples/ch05/char_range.scoop}}
 ```
+
+输出：
 
 ```text
-{{#include ../../examples/ch05/char_range_fail.error}}
+{{#include ../../examples/ch05/char_range.expected}}
 ```
 
-需要遍历一段字母时，可以遍历一个写好的字符串，比如 `for (c in "abcde")`，或者用 `Char` 的编号组成整数区间，再用 `toChar()` 转回来：`for (n in 'a'.code..'e'.code)`，循环体里用 `n.toChar()`。
+字符按 Unicode 编号的顺序排列，`step` 的参数是 `Int`。
 
 > **从 Kotlin 过来**
 >
-> Kotlin 的 `'a'..'z'` 是 `CharRange`，`(1..5).reversed()` 能得到倒序区间。Scoop 只有整数区间，区间上也只有 `step` 和 `contains` 两个方法：倒序用 `downTo`，字母用字符串或 `code` / `toChar()` 转换。
+> `'a'..'z'` 和 Kotlin 一样是 `CharRange`。Kotlin 的 `(1..5).reversed()` 能得到倒序区间，Scoop 的区间上只有 `step` 和 `contains` 两个方法，倒序要用 `downTo`。
 
 ## 5.4　`for`：遍历
 
@@ -368,7 +370,7 @@ val h = if (n % 2 == 0) n / 2 else return "odd"
 | `for (i in 0 until list.size)` | `for (i in 0L until list.size)` | 下标是 `Long` |
 | `list.indices`、`withIndex()`、`lastIndex` | 没有 | 用 `0L until size` |
 | `repeat(n) { }` | 没有 | 用 `for (i in 1..n)` |
-| `'a'..'z'` | 没有 `Char` 区间 | 遍历字符串或整数 |
+| `'a'..'z'` | 相同 | 类型是 `CharRange` |
 | `(1..5).reversed()` | `5 downTo 1` | 区间只有 `step`、`contains` |
 | `1..10 step 0` | 相同，运行时抛 `IllegalArgumentException` | |
 | `outer@ for ... break@outer` | 相同 | |
@@ -391,7 +393,7 @@ val h = if (n % 2 == 0) n / 2 else return "odd"
 - `if` 和 `when` 都是表达式；作为值使用时，`if` 必须有 `else`，`when` 必须穷尽，无 subject 的 `when` 必须有 `else`。
 - 块的结果是最后一个表达式；分支类型不一致时退化为 `Any`。
 - `Boolean`、enum、sealed 类型作 subject 的 `when`，即使作为语句也必须穷尽。
-- 区间有 `..`、`..<`、`until`、`downTo` 和 `step`；只有整数区间，端点类型必须一致。
+- 区间有 `..`、`..<`、`until`、`downTo` 和 `step`；端点可以是整数或 `Char`，两个端点的类型必须一致。
 - `for` 遍历任何可迭代对象，循环变量只读；容器下标是 `Long`，按下标遍历写 `0L until xs.size`。
 - `do-while` 至少执行一次，循环体中声明的名字在条件中可见。
 - `break`、`continue` 可以带标签跳到外层循环，但不能穿过 lambda 等函数边界；`return`、`break`、`continue` 都是 `Nothing` 类型的表达式。
@@ -402,4 +404,4 @@ val h = if (n % 2 == 0) n / 2 else return "odd"
 2. 给定 `val words = ["apple", "kiwi", "banana", "fig"]`，按下标倒序打印每个单词和它的下标。注意下标的类型。
 3. 用 `while` 循环计算一个 `Long` 的各位数字之和；再用 `do-while` 改写，比较输入为 `0L` 时两者的结果。
 4. 用两层 `for` 循环和标签，在 `[[3, 8, 1], [9, 2, 7], [4, 6, 5]]` 中找出第一个大于 8 的数，找到后立即结束全部循环，并打印它的行号和列号。
-5. 把 `for (c in 'a'..'e')` 改写成能在 Scoop 中编译通过的版本。
+5. 用字符区间和 `step` 打印字母表中每隔两个字母取一个的结果（`adgjmpsvy`），再用 `downTo` 倒序打印 `z` 到 `u`。

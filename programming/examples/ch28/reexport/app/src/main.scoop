@@ -1,0 +1,8 @@
+package book.app
+
+import book.shop.*
+
+fun main() {
+    val sum: Money = total(["tea", "cake"])
+    println(f"合计 ${sum}")
+}

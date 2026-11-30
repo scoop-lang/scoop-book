@@ -1,0 +1,33 @@
+# ANCHOR: run
+$ scoop run --release
+built target/aarch64-apple-darwin/release/book.paths/paths/paths (release)
+usr/local/bin
+# ANCHOR_END: run
+# ANCHOR: default-mode
+$ cat Cone.toml
+schema = 1
+
+[cone]
+group = "book.paths"
+name = "paths"
+version = "0.1.0"
+kind = "executable"
+
+$ scoop check
+error[E0301]: duplicate global `separator`
+ --> src/os/windows/separator.scoop:3:11
+  |
+3 | const val separator: String = "\\"
+  |           ^^^^^^^^^
+error[E0501]: body of `draft` must be of type Int, found String
+ --> src/experimental/draft.scoop:4:20
+  |
+4 | fun draft(): Int = "not yet"
+  |                    ^^^^^^^^^
+[退出码 1]
+# ANCHOR_END: default-mode
+# ANCHOR: overlap
+$ scoop check
+src: error[E2005]: source discovery failed at src: source selections overlap or select the same file: sources[1] ("src/common"); sources[4] ("src")
+[退出码 1]
+# ANCHOR_END: overlap

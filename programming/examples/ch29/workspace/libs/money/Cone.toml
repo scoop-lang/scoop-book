@@ -1,0 +1,11 @@
+schema = 1
+
+[cone]
+group = { workspace = true }
+name = "money"
+version = { workspace = true }
+license = { workspace = true }
+kind = "library"
+
+[test-dependencies]
+"scoop:scoop.test" = { workspace = true }

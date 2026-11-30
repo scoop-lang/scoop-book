@@ -1,0 +1,2 @@
+error[E0406]: import target is not available in the current compilation unit
+import scoop.charset.graphemes

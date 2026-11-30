@@ -11,6 +11,11 @@
 #   NAME.warning（可选）每行是 NAME.scoop 编译警告中必须出现的一段文字
 #   NAME.status（可选）NAME.scoop 运行时的预期退出码，默认 0
 #   NAME.stderr（可选）每行是 NAME.scoop 运行时 stderr 中必须出现的一段文字
+#   examples/chNN/NAME.sh              演示脚本：在新建的临时目录中用 bash 运行，退出码必须为 0；
+#                                      NAME.expected（可选）是它的预期 stdout。与脚本同名的目录 NAME/
+#                                      是脚本的素材，其中的 Cone 和 .scoop 文件不单独校验。
+#                                      脚本可用的环境变量：SCOOP、EXAMPLE_DIR（素材目录的绝对路径）、
+#                                      TRANSCRIPT（scripts/transcript.sh，提供 show、section 等函数）
 #
 # 用法：scripts/check-examples.sh [examples/chNN ...]
 # 环境变量 SCOOP 可覆盖工具链路径，默认 ~/.scoop/bin/scoop。
@@ -110,6 +115,31 @@ check_single() {
     compare "$base.expected" "$status" "$base.stderr" "$SCOOP" run "$file" --release -- ${args[@]+"${args[@]}"}
 }
 
+check_script() {
+    local script="$1" base="${1%.sh}"
+    echo "• $script"
+    local work status actual
+    work="$(mktemp -d)"
+    actual="$(mktemp)"
+    (
+        cd "$work" &&
+        SCOOP="$SCOOP" EXAMPLE_DIR="$ROOT/$base" TRANSCRIPT="$ROOT/scripts/transcript.sh" \
+            bash "$ROOT/$script"
+    ) >"$actual" 2>"$log"
+    status=$?
+    if [[ "$status" != 0 ]]; then
+        echo "  ✗ 脚本退出码为 $status"
+        sed 's/^/    /' "$log"
+        rm -rf "$work" "$actual"; return 1
+    fi
+    if [[ -f "$base.expected" ]] && ! diff -u "$base.expected" "$actual" >"$log"; then
+        echo "  ✗ 输出与 $base.expected 不一致"
+        sed 's/^/    /' "$log"
+        rm -rf "$work" "$actual"; return 1
+    fi
+    rm -rf "$work" "$actual"
+}
+
 check_cone() {
     local dir="$1"
     echo "• $dir"
@@ -123,8 +153,21 @@ check_cone() {
     fi
 }
 
+# 演示脚本的素材目录 NAME/（与 NAME.sh 同名）
+in_fixture() {
+    local parent="$(dirname "$1")"
+    while [[ "$parent" != "." && "$parent" != "/" ]]; do
+        [[ -f "$parent.sh" ]] && return 0
+        parent="$(dirname "$parent")"
+    done
+    return 1
+}
+
 while IFS= read -r item; do
-    if [[ "$item" == */Cone.toml ]]; then
+    in_fixture "$item" && continue
+    if [[ "$item" == *.sh ]]; then
+        check_script "$item" && passed=$((passed + 1)) || failed+=("$item")
+    elif [[ "$item" == */Cone.toml ]]; then
         dir="$(dirname "$item")"
         check_cone "$dir" && passed=$((passed + 1)) || failed+=("$dir")
     else
@@ -136,7 +179,7 @@ while IFS= read -r item; do
         done
         check_single "$item" && passed=$((passed + 1)) || failed+=("$item")
     fi
-done < <(find "${targets[@]}" \( -name Cone.toml -o -name '*.scoop' \) -not -path '*/target/*' | sort)
+done < <(find "${targets[@]}" \( -name Cone.toml -o -name '*.scoop' -o -name '*.sh' \) -not -path '*/target/*' | sort)
 
 echo
 echo "通过 $passed 个，失败 ${#failed[@]} 个"

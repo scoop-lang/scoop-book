@@ -1,0 +1,5 @@
+package dev.example.tools
+
+fun main() {
+    println("单文件程序总是在默认的根包中")
+}
