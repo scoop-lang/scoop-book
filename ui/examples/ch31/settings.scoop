@@ -1,0 +1,154 @@
+//! dep: scoop:scoop.graphics:0.1.0
+//! dep: scoop:scoop.icons.lucide:0.1.0
+//! dep: scoop:scoop.ui:0.1.0
+//! dep: scoop:scoop.ui.component:0.1.0
+//! dep: scoop:scoop.ui.style:0.1.0
+//! dep: scoop:scoop.ui.style.shadcn:0.1.0
+//! dep: scoop:scoop.window:0.1.0
+import scoop.graphics.Paint
+import scoop.icons.lucide.x
+import scoop.ui.*
+import scoop.ui.component.*
+import scoop.ui.component.label as panelLabel
+import scoop.ui.component.table as panelTable
+import scoop.ui.style.*
+import scoop.ui.style.shadcn.shadcnTheme
+import scoop.ui.text.*
+import scoop.window.accessibility.SemanticLive
+
+class SettingsPanel(scope: ComponentScope) : Component(scope) {
+    private val name = TextEditorState("Alex")
+    private val updates = state(true)
+    private val volume = state<Array<Double>>([35.0])
+    private val expanded = state(false)
+    private val confirmation = state(false)
+    private val message = state("No changes saved")
+    private var announcements = 0
+    // Visible labels are tied to their controls through these targets (13.5).
+    private val nameTarget = FieldTarget()
+    private val updatesTarget = FieldTarget()
+    private val theme = currentThemeSource()
+
+    public override fun render(): View {
+        val name = this.name
+        val updates = this.updates
+        val volume = this.volume
+        val expanded = this.expanded
+        val message = this.message
+        val confirmation = this.confirmation
+        val panel = this
+        val nameTarget = this.nameTarget
+        val updatesTarget = this.updatesTarget
+        // An icon-only button has no text, so it needs an explicit name.
+        val clearName = button({ style -> style.icon(x) }, { name.replaceAll("") }) {
+            variant = ButtonVariant.Outline
+            semantics = ComponentSemantics(
+                name = Some("Clear display name"),
+                description = Some("Removes the name shown to other people."),
+                automationId = Some("clear-name")
+            )
+        }
+        val content = column {
+            // The name comes from the visible label; only the automation id is added.
+            fieldLabel("Display name", nameTarget)
+            row {
+                spacing = 8.0
+                alignment = CrossAlignment.Center
+                input(name) {
+                    labelTarget = Some(nameTarget)
+                    semantics = ComponentSemantics(automationId = Some("display-name"))
+                }
+                add(clearName)
+            }
+            row {
+                spacing = 8.0
+                alignment = CrossAlignment.Center
+                checkbox(updates.binding()) {
+                    labelTarget = Some(updatesTarget)
+                    semantics = ComponentSemantics(automationId = Some("updates"))
+                }
+                fieldLabel("Receive updates", updatesTarget)
+            }
+            // A slider has no labelTarget: give it the same name as its visible label.
+            label("Volume")
+            slider(volume.binding(), RangeSpec(0.0, 100.0, Some(5.0))) {
+                semantics = ComponentSemantics(name = Some("Volume"), automationId = Some("volume"))
+            }
+            collapsible(
+                expanded.binding(),
+                panelLabel("Your preferences are stored by the application.")
+            ) {
+                trigger("More information") {
+                    semantics = ComponentSemantics(automationId = Some("details"))
+                }
+            }
+            add(
+                panelTable {
+                    semantics = ComponentSemantics(
+                        name = Some("Delivery options"),
+                        automationId = Some("delivery-options")
+                    )
+                    header {
+                        row {
+                            head("Channel")
+                            head("Frequency")
+                        }
+                    }
+                    body {
+                        row {
+                            cell("Email")
+                            cell("Weekly")
+                        }
+                        row {
+                            cell("In app")
+                            cell("Daily")
+                        }
+                    }
+                }
+            )
+            button(
+                "Save",
+                {
+                    message.value = "Preferences saved"
+                    confirmation.value = true
+                }
+            ) { semantics = ComponentSemantics(automationId = Some("save")) }
+            // A polite live region: screen readers read its new text when it changes.
+            label(message.value) {
+                semantics = ComponentSemantics(
+                    automationId = Some("status"),
+                    live = SemanticLive.Polite
+                )
+            }
+            button(
+                "Announce status",
+                {
+                    panel.announcements += 1
+                    message.value = f"Status update ${panel.announcements}"
+                }
+            ) { semantics = ComponentSemantics(automationId = Some("announce")) }
+            dialog(confirmation.binding(), panelLabel("Your preferences have been saved.")) {
+                title("Saved")
+                semantics = ComponentSemantics(automationId = Some("confirmation"))
+            }
+            spacing = 12.0
+            alignment = CrossAlignment.Stretch
+        }
+        val pageColor = this.theme.read(scope).tokens.palette.background.background
+        val page = frame(content) { padding = Some(Insets.all(20.0)) }
+        val scroller = scrollArea(page) {
+            semantics = ComponentSemantics(
+                name = Some("Preferences"),
+                automationId = Some("preferences")
+            )
+        }
+        // The background goes outside the scroll area so it fills the whole window.
+        return frame(scroller) { style { background(Some(Paint(pageColor))) } }
+    }
+}
+
+fun main() {
+    context(ThemeSource(shadcnTheme(ThemeMode.Light))) {
+        runUiApplication("Settings", { scope -> SettingsPanel(scope) })
+    }
+}

@@ -1,0 +1,209 @@
+//! dep: scoop:scoop.asyncio:0.1.0
+//! dep: scoop:scoop.graphics:0.1.0
+//! dep: scoop:scoop.http.client:0.1.0
+//! dep: scoop:scoop.platform:0.1.0
+//! dep: scoop:scoop.ui:0.1.0
+//! dep: scoop:scoop.ui.component:0.1.0
+//! dep: scoop:scoop.ui.style:0.1.0
+//! dep: scoop:scoop.ui.style.macos:0.1.0
+//! dep: scoop:scoop.url:0.1.0
+//! dep: scoop:scoop.window:0.1.0
+//! dep: scoop:scoop.window.asyncio:0.1.0
+import scoop.asyncio.*
+import scoop.graphics.Paint
+import scoop.http.client.*
+import scoop.platform.env.temporaryDirectory
+import scoop.platform.fs.Path
+import scoop.ui.*
+import scoop.ui.component.*
+import scoop.ui.style.Insets
+import scoop.ui.style.ThemeMode
+import scoop.ui.style.ThemeSource
+import scoop.ui.style.currentThemeSource
+import scoop.ui.style.read
+import scoop.ui.style.macos.macosTheme
+import scoop.url.Url
+import scoop.window.*
+import scoop.window.asyncio.*
+
+// Identifies one download attempt; a newer attempt makes the older one stale.
+class Attempt
+
+class Fetcher(
+    private val jobs: CoroutineScope,
+    private val client: HttpClient,
+    private val request: HttpRequest,
+    private val destination: Path,
+    scope: ComponentScope
+) : Component(scope) {
+    private val received = state(0L)
+    private val total = state<Long?>(None)
+    private val running = state(false)
+    private val status = state("Press Download.")
+    private var current: Attempt? = None
+    private var job: Job? = None
+    private val theme = currentThemeSource()
+    init {
+        scope.onDispose { cancel() }
+    }
+
+    private fun owns(attempt: Attempt): Boolean = when (current) {
+        case Some(val value) -> value === attempt
+        case None -> false
+    }
+
+    fun start() {
+        job?.cancel()
+        val attempt = Attempt()
+        current = Some(attempt)
+        val view = this
+        val received = this.received
+        val total = this.total
+        val running = this.running
+        val status = this.status
+        val client = this.client
+        val request = this.request
+        val destination = this.destination
+        received.value = 0L
+        total.value = None
+        running.value = true
+        status.value = "Downloading…"
+        job = Some(
+            jobs
+                .launch {
+                    try {
+                        // Suspends while waiting for the network; callbacks run on the UI thread.
+                        val result = client
+                            .download(
+                                request,
+                                destination,
+                                httpDownloadOptions {
+                                    replaceExisting = true
+                                    onProgress = { progress ->
+                                        if (view.owns(attempt)) {
+                                            received.value = progress.bytesWritten
+                                            total.value = progress.totalBytes
+                                        }
+                                    }
+                                }
+                            )
+                        if (view.owns(attempt)) {
+                            status.value = f"Saved ${result.byteCount} bytes to ${
+                                result.path.display()
+                            }"
+                            running.value = false
+                        }
+                    } catch (cancelled: CancellationException) {
+                        if (view.owns(attempt)) {
+                            status.value = "Cancelled."
+                            running.value = false
+                        }
+                        throw cancelled
+                    } catch (error: Throwable) {
+                        if (view.owns(attempt)) {
+                            status.value = "Failed: " + describe(error)
+                            running.value = false
+                        }
+                    }
+                }
+        )
+    }
+
+    fun cancel() {
+        job?.cancel()
+    }
+
+    public override fun render(): View {
+        val pageColor = this.theme.read(scope).tokens.palette.background.background
+        val view = this
+        val isRunning = running.value
+        val bytes = received.value
+        val amount = when (total.value) {
+            case Some(val size) -> f"${bytes / 1024L} / ${size / 1024L} KiB"
+            case None -> f"${bytes / 1024L} KiB (size unknown)"
+        }
+        val percent = when (total.value) {
+            case Some(val size) ->
+                if (size > 0L) bytes.toDouble() * 100.0 / size.toDouble() else 0.0
+            case None -> 0.0
+        }
+        val message = status.value
+        val address = request.url.toString()
+        return frame(
+            column {
+                spacing = 12.0
+                label(address)
+                progress(percent)
+                label(amount)
+                row {
+                    spacing = 8.0
+                    button(
+                        if (isRunning) "Restart" else "Download",
+                        { view.start() }
+                    )
+                    button("Cancel", { view.cancel() }) { enabled = isRunning }
+                }
+                label(message)
+            }
+        ) {
+            padding = Some(Insets.all(20.0))
+            alignment = Alignment(AxisAlignment.Start, AxisAlignment.Start)
+            style { background(Some(Paint(pageColor))) }
+        }
+    }
+}
+
+fun describe(error: Throwable): String = if (error is Exception)
+    error.message ?: "unknown error"
+else
+    "unknown error"
+
+fun main(args: Array<String>) {
+    val address = if (args.size > 1L) args[1L] else "http://127.0.0.1:8000/sample.bin"
+    val request = httpRequest(Url.parse(address))
+    val destination = temporaryDirectory().resolve(Path.fromString("scoop-fetch.bin"))
+    context(ThemeSource(macosTheme(ThemeMode.Light))) {
+        UiHost { host, active, event ->
+            when (event) {
+                case Resumed ->
+                    currentApplicationScope()
+                        .launch {
+                            coroutineScope {
+                                val jobs = this
+                                // One client for the whole application, closed before the scope ends.
+                                HttpClient
+                                    .open(jobs)
+                                    .useAsync { client ->
+                                        val window = active
+                                            .createWindow(
+                                                windowAttributes {
+                                                    title = "Fetch"
+                                                    size = LogicalSize(520.0, 240.0)
+                                                }
+                                            )
+                                        host
+                                            .attach(
+                                                window,
+                                                { scope ->
+                                                    Fetcher(
+                                                        jobs,
+                                                        client,
+                                                        request,
+                                                        destination,
+                                                        scope
+                                                    )
+                                                }
+                                            )
+                                        // Keep the client open until exit cancels the application scope.
+                                        suspendCancellableCoroutine<Unit> { _ -> }
+                                    }
+                            }
+                        }
+                case Window(_, WindowEvent.CloseRequested) -> active.requestExit()
+                case ExitRequested(_) -> active.requestExit()
+                else -> {}
+            }
+        }
+            .use { host -> Application().runWithAsyncio(host) }
+    }
+}

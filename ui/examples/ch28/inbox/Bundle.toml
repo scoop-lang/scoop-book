@@ -1,0 +1,23 @@
+[bundle]
+schema = 1
+identifier = "dev.scoop.book.inbox"
+name = "inbox"
+version = "0.1.0"
+display-name = "Scoop Inbox"
+publisher = "Scoop Book"
+description = "Dock badge, Dock menu and system notifications"
+license = "MIT"
+
+[bundle.macos]
+formats = ["app"]
+
+[bundle.linux]
+formats = ["deb"]
+categories = ["Utility"]
+
+[bundle.linux.deb]
+maintainer = "Scoop Book"
+
+[bundle.windows]
+formats = ["nsis"]
+notifications = true

@@ -222,7 +222,7 @@ scoop run menus.scoop --release
 
 ### 原生菜单
 
-上面这些都是在窗口内自绘的菜单，外观跟随主题。需要系统原生的右键菜单、应用菜单栏时，使用 `scoop.ui.component.desktop` 中的 `nativeContextMenu`、`nativeApplicationMenuBar` 等，它们使用另一种菜单内容 `NativeMenuContent`，第 28 章介绍。
+上面这些都是在窗口内自绘的菜单，外观跟随主题。需要系统原生的右键菜单、应用菜单栏时，使用 `scoop.ui.component` 中的 `nativeContextMenu`、`nativeApplicationMenuBar` 等（只在桌面平台上提供），它们使用另一种菜单内容 `NativeMenuContent`，第 28 章介绍。
 
 ## 18.6　Toast 通知
 
