@@ -1,0 +1,51 @@
+package example.app
+
+import scoop.graphics.Paint
+import scoop.platform.fs.readText
+import scoop.text.trim
+import scoop.ui.*
+import scoop.ui.component.*
+import scoop.ui.style.Insets
+import scoop.ui.style.ThemeMode
+import scoop.ui.style.ThemeSource
+import scoop.ui.style.currentThemeSource
+import scoop.ui.style.read
+import scoop.ui.style.macos.macosTheme
+
+class GreeterView(private val resource: Resource?, scope: ComponentScope) : Component(scope) {
+    private val theme = currentThemeSource()
+
+    public override fun render(): View {
+        val pageColor = this.theme.read(scope).tokens.palette.background.background
+        val text = when (resource) {
+            case Some(val found) -> found.path.readText().trim()
+            case None -> "The welcome text was not found."
+        }
+        val origin = when (resource) {
+            case Some(val found) ->
+                when (found.origin) {
+                    case Package -> "Loaded from the installed package."
+                    case Development -> "Loaded from the source tree."
+                }
+            case None -> "No resource."
+        }
+        return frame(
+            column {
+                spacing = 12.0
+                label(text)
+                typography(origin, TypographyRole.Muted)
+            }
+        ) {
+            padding = Some(Insets.all(20.0))
+            alignment = Alignment(AxisAlignment.Start, AxisAlignment.Start)
+            style { background(Some(Paint(pageColor))) }
+        }
+    }
+}
+
+fun main() {
+    val welcome = findResource("assets/welcome.txt")
+    context(ThemeSource(macosTheme(ThemeMode.Light))) {
+        runUiApplication("Greeter", { scope -> GreeterView(welcome, scope) })
+    }
+}

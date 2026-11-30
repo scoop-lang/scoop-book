@@ -1,0 +1,236 @@
+//! dep: scoop:scoop.graphics:0.1.0
+//! dep: scoop:scoop.surface:0.1.0
+//! dep: scoop:scoop.ui:0.1.0
+//! dep: scoop:scoop.ui.component:0.1.0
+//! dep: scoop:scoop.ui.style:0.1.0
+//! dep: scoop:scoop.ui.style.macos:0.1.0
+//! dep: scoop:scoop.window:0.1.0
+import scoop.graphics.Paint
+import scoop.surface.shortcuts
+import scoop.ui.*
+import scoop.ui.component.*
+import scoop.ui.style.Insets
+import scoop.ui.style.ThemeMode
+import scoop.ui.style.ThemeSource
+import scoop.ui.style.currentThemeSource
+import scoop.ui.style.read
+import scoop.ui.style.macos.macosTheme
+import scoop.window.*
+
+// One document window: the native window, its UI root, and what belongs to it alone.
+class Document(val number: Int, val window: Window) {
+    var ui: UiWindow? = None
+    val textScale = state(1.0)
+}
+
+// Business state shared by every window and by the application menu.
+class Workspace {
+    val clicks = state(0)
+    val windowCount = state(0)
+    private val documents = ArrayList<Document>()
+    private var nextNumber = 1
+    private var host: UiHost? = None
+    private var active: ActiveApplication? = None
+
+    fun event(host: UiHost, application: ActiveApplication, event: ApplicationEvent) {
+        when (event) {
+            case Resumed -> {
+                this.host = Some(host)
+                active = Some(application)
+                host.attachApplication(application) { scope -> AppMenu(this, scope) }
+                // Application-wide shortcuts: every window falls back to them.
+                val workspace = this
+                host
+                    .shortcutScope(
+                        shortcuts {
+                            binding(primaryKey("="), { workspace.zoomFocused(0.25) })
+                            binding(primaryKey("-"), { workspace.zoomFocused(-0.25) })
+                            binding(primaryKey("0"), { workspace.zoomFocused(0.0) })
+                        }
+                    )
+                openWindow()
+            }
+
+            // The close button only asks; this app agrees and destroys that window.
+            case Window(val id, WindowEvent.CloseRequested) -> closeWindow(id)
+            case Window(val id, WindowEvent.Destroyed) -> forget(id)
+            // Cmd+Q (the Quit role) arrives here.
+            case ExitRequested(_) -> application.requestExit()
+            else -> {}
+        }
+    }
+
+    fun openWindow() {
+        val number = nextNumber
+        nextNumber += 1
+        val window = active!!
+            .createWindow(
+                windowAttributes {
+                    title = f"Document ${number}"
+                    size = LogicalSize(460.0, 280.0)
+                }
+            )
+        val document = Document(number, window)
+        documents.add(document)
+        windowCount.value = documents.size.toInt()
+        document.ui = host!!.attach(window, { scope -> DocumentView(this, document, scope) })
+    }
+
+    // Replaces this window's preference overrides; 1.0 goes back to the system value.
+    fun setScale(document: Document, scale: Double) {
+        document.textScale.value = scale
+        val ui = document.ui ?: return
+        ui.preferences = uiPreferences { textScaleFactor = if (scale == 1.0) None else Some(scale) }
+    }
+
+    // A delta of 0.0 resets the focused window to the system text size.
+    fun zoomFocused(delta: Double) {
+        for (document in documents)
+            if (document.window.isFocused) {
+                val next = if (delta == 0.0) 1.0 else document.textScale.value + delta
+                if (next >= 0.75 && next <= 2.0) setScale(document, next)
+            }
+    }
+
+    fun closeWindow(id: WindowId) {
+        for (document in documents)
+            if (document.window.id == id) document.window.requestDestroy()
+    }
+
+    private fun forget(id: WindowId) {
+        var index = 0L
+        while (index < documents.size) {
+            if (documents[index].window.id == id) {
+                documents.removeAt(index)
+                break
+            }
+            index += 1L
+        }
+        windowCount.value = documents.size.toInt()
+    }
+}
+
+// The application root: no window, no layout, only application-wide attachments.
+class AppMenu(private val workspace: Workspace, scope: ApplicationScope) :
+    ApplicationComponent(
+        scope
+    ) {
+    public override fun render(): ApplicationContent {
+        val workspace = this.workspace
+        val menu = nativeMenu {
+            submenu(
+                ViewKey.Text("file"),
+                "File",
+                nativeMenu {
+                    item(ViewKey.Text("new"), "New Window", { _ -> workspace.openWindow() }) {
+                        shortcut = Some(primaryKey("n"))
+                    }
+                    separator(ViewKey.Text("quit-separator"))
+                    role(ViewKey.Text("quit"), "Quit", MenuRole.Quit) {
+                        shortcut = Some(primaryKey("q"))
+                    }
+                }
+            )
+            submenu(
+                ViewKey.Text("window"),
+                "Window",
+                nativeMenu {
+                    role(ViewKey.Text("minimize"), "Minimize", MenuRole.Minimize)
+                    item(
+                        ViewKey.Text("count"),
+                        f"Open windows: ${workspace.windowCount.value}",
+                        { _ -> }
+                    ) { enabled = false }
+                }
+            )
+        }
+        return ApplicationContent([nativeApplicationMenuBar(menu, ViewKey.Text("menu"))])
+    }
+}
+
+fun primaryKey(character: String): ShortcutChord = ShortcutChord(
+    ShortcutKey.Logical(LogicalKey.Character(character)),
+    ShortcutModifiers(primary = true)
+)
+
+// One window root. `local` belongs to this window; `clicks` is shared.
+class DocumentView(
+    private val workspace: Workspace,
+    private val document: Document,
+    scope: ComponentScope
+) : Component(scope) {
+    private val local = state(0)
+    private val theme = currentThemeSource()
+
+    public override fun render(): View {
+        // read(scope) applies this window's preferences, including its text scale.
+        val pageColor = this.theme.read(scope).tokens.palette.background.background
+        val workspace = this.workspace
+        val document = this.document
+        val local = this.local
+        val scale = document.textScale.value
+        return frame(
+            column {
+                spacing = 12.0
+                label(f"Document ${document.number}")
+                label(f"Shared clicks: ${workspace.clicks.value}")
+                label(f"Clicks in this window: ${local.value}")
+                row {
+                    spacing = 8.0
+                    button(
+                        "Click",
+                        {
+                            workspace.clicks.value += 1
+                            local.value += 1
+                        }
+                    )
+                    button("New Window", { workspace.openWindow() })
+                    button("Fail", { throw IllegalStateException(Some("demo failure")) })
+                }
+                row {
+                    spacing = 8.0
+                    alignment = CrossAlignment.Center
+                    button("A−", { workspace.setScale(document, scale - 0.25) }) {
+                        enabled = scale > 0.75
+                    }
+                    label(f"Text size ${(scale * 100.0).toInt()}%")
+                    button("A+", { workspace.setScale(document, scale + 0.25) }) {
+                        enabled = scale < 2.0
+                    }
+                }
+            }
+        ) {
+            padding = Some(Insets.all(20.0))
+            alignment = Alignment(AxisAlignment.Start, AxisAlignment.Start)
+            style { background(Some(Paint(pageColor))) }
+        }
+    }
+}
+
+fun describe(error: Throwable): String = if (error is Exception)
+    error.message ?: "no message"
+else
+    "unknown failure"
+
+fun main() {
+    val workspace = Workspace()
+    val themes = ThemeSource(macosTheme(ThemeMode.Light))
+    context(themes) {
+        UiHost(
+            // A failing window root is cleaned up first, then reported here.
+            // Returning normally keeps the other windows running.
+            onRootError = { id, error ->
+                println("Window failed: " + describe(error))
+                workspace.closeWindow(id)
+            },
+            onApplicationError = { error -> println("Menu root failed: " + describe(error)) },
+            handler = { host, application, event -> workspace.event(host, application, event) }
+        )
+            .use { host ->
+                Application(
+                    applicationOptions { lastWindowPolicy = LastWindowPolicy.Exit }
+                )
+                    .run(host)
+            }
+    }
+}

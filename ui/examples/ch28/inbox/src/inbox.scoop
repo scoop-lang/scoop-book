@@ -1,0 +1,54 @@
+package example.app
+
+import scoop.desktop.DesktopApplicationCapabilities
+import scoop.desktop.notification.NotificationAvailability
+import scoop.desktop.notification.NotificationLaunch
+import scoop.ui.*
+import scoop.window.*
+
+private val senders = ["Ada", "Grace", "Linus", "Margaret"]
+
+// The business object: the window, the Dock and the notifications all read it.
+class Inbox(val launch: NotificationLaunch) {
+    val unread = state(0)
+    val received = state(0)
+    val status = state("Checking notification settings…")
+    val availability = state<NotificationAvailability?>(None)
+    val capabilities = state<DesktopApplicationCapabilities?>(None)
+    var window: Window? = None
+    var desktop: DesktopRoot? = None
+
+    fun event(host: UiHost, application: ActiveApplication, event: ApplicationEvent) {
+        when (event) {
+            case Resumed -> {
+                val window = application
+                    .createWindow(
+                        windowAttributes {
+                            title = "Inbox"
+                            size = LogicalSize(460.0, 260.0)
+                        }
+                    )
+                this.window = Some(window)
+                host.attach(window, { scope -> InboxView(this, scope) })
+                // Attached after the window, so the root can bind the window's taskbar state.
+                host.attachApplication(application) { scope -> DesktopRoot(this, scope) }
+            }
+
+            case Window(_, WindowEvent.CloseRequested) -> application.requestExit()
+            case ExitRequested(_) -> application.requestExit()
+            else -> {}
+        }
+    }
+
+    fun receive() {
+        val from = senders[received.value.toLong() % senders.size]
+        received.value += 1
+        unread.value += 1
+        desktop?.notify(from, unread.value)
+    }
+
+    fun markAllRead() {
+        unread.value = 0
+        desktop?.withdraw()
+    }
+}

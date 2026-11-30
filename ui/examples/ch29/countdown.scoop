@@ -1,0 +1,108 @@
+//! dep: scoop:scoop.asyncio:0.1.0
+//! dep: scoop:scoop.graphics:0.1.0
+//! dep: scoop:scoop.ui:0.1.0
+//! dep: scoop:scoop.ui.component:0.1.0
+//! dep: scoop:scoop.ui.style:0.1.0
+//! dep: scoop:scoop.ui.style.macos:0.1.0
+//! dep: scoop:scoop.window:0.1.0
+//! dep: scoop:scoop.window.asyncio:0.1.0
+import scoop.asyncio.*
+import scoop.graphics.Paint
+import scoop.time.Duration
+import scoop.ui.*
+import scoop.ui.component.*
+import scoop.ui.style.Insets
+import scoop.ui.style.ThemeMode
+import scoop.ui.style.ThemeSource
+import scoop.ui.style.currentThemeSource
+import scoop.ui.style.read
+import scoop.ui.style.macos.macosTheme
+import scoop.window.*
+import scoop.window.asyncio.*
+
+class Countdown(private val jobs: CoroutineScope, scope: ComponentScope) : Component(scope) {
+    private val seconds = state(0)
+    private val finished = state(0)
+    private var timer: Job? = None
+    // Taken while the window is being attached, inside the application's event.
+    private val loop = currentEventLoop()
+    private val theme = currentThemeSource()
+    init {
+        // A coroutine still running when this window closes is cancelled with it.
+        scope.onDispose { stop() }
+    }
+
+    fun restart() {
+        timer?.cancel()
+        val seconds = this.seconds
+        val finished = this.finished
+        val loop = this.loop
+        seconds.value = 10
+        timer = Some(
+            jobs
+                .launch {
+                    // Runs on the UI owner thread, so it may write State directly.
+                    while (seconds.value > 0) {
+                        loop.sleep(Duration.seconds(1L))
+                        seconds.value -= 1
+                    }
+                    finished.value += 1
+                }
+        )
+    }
+
+    // Cancelling ends the coroutine at its next suspension point, the sleep.
+    fun stop() {
+        timer?.cancel()
+        timer = None
+    }
+
+    public override fun render(): View {
+        val pageColor = this.theme.read(scope).tokens.palette.background.background
+        val view = this
+        val remaining = seconds.value
+        val done = finished.value
+        return frame(
+            column {
+                spacing = 12.0
+                typography(f"Remaining: ${remaining}s", TypographyRole.H4)
+                row {
+                    spacing = 8.0
+                    button("Start 10 s", { view.restart() })
+                    button("Stop", { view.stop() }) { variant = ButtonVariant.Outline }
+                }
+                label(f"Finished countdowns: ${done}")
+            }
+        ) {
+            padding = Some(Insets.all(20.0))
+            alignment = Alignment(AxisAlignment.Start, AxisAlignment.Start)
+            style { background(Some(Paint(pageColor))) }
+        }
+    }
+}
+
+fun main() {
+    context(ThemeSource(macosTheme(ThemeMode.Light))) {
+        UiHost { host, active, event ->
+            when (event) {
+                case Resumed -> {
+                    // The application's coroutine scope; its jobs are cancelled on exit.
+                    val jobs = currentApplicationScope()
+                    val window = active
+                        .createWindow(
+                            windowAttributes {
+                                title = "Countdown"
+                                size = LogicalSize(360.0, 180.0)
+                            }
+                        )
+                    host.attach(window, { scope -> Countdown(jobs, scope) })
+                }
+
+                case Window(_, WindowEvent.CloseRequested) -> active.requestExit()
+                case ExitRequested(_) -> active.requestExit()
+                else -> {}
+            }
+        }
+            .use { host -> Application().runWithAsyncio(host) }
+    }
+}

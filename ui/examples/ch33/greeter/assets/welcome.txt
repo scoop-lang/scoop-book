@@ -1,0 +1,2 @@
+Welcome to Greeter.
+This text is a resource file, packaged next to the program.

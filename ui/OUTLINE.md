@@ -1,8 +1,8 @@
 # 《Scoop UI 编程指南》大纲
 
-更新日期：2026-11-28。本文件是写作计划，不进入 mdbook 构建（不在 `src/` 下）。
+更新日期：2026-11-30。本文件是写作计划，不进入 mdbook 构建（不在 `src/` 下）。
 
-**进度**：前言和第一至七部分（第 1～26 章）已完成，其余章节为空文件。
+**进度**：前言和第一至九部分（第 1～33 章）已完成，其余章节为空文件。
 
 ## 0. 定位与写作原则
 
@@ -350,76 +350,79 @@
 
 ## 第八部分　桌面应用
 
-### 第 27 章　应用、窗口与应用根
-- 27.1 runUiApplication 做了什么
-- 27.2 Application、ActiveApplication 与 UiHost
-- 27.3 多窗口：共享状态与各自的状态
-- 27.4 应用根：ApplicationComponent
-- 27.5 错误隔离：onRootError 与 onApplicationError
+### 第 27 章　应用、窗口与应用根 【已完成】
+- 27.1 runUiApplication 做了什么（引用工具链源码）
+- 27.2 Application、ActiveApplication 与 UiHost；常用事件与窗口属性；在控件回调中直接 requestExit 的缺陷与 proxy.post 绕法
+- 27.3 多窗口：共享状态与各自的状态；UiWindow.preferences 运行中调整文字大小；host.shortcutScope 应用级快捷键（未核对按键）；每个窗口自己的 Context（已验证后挂载的子组件也能查到）
+- 27.4 应用根：ApplicationComponent；macOS 菜单栏的应用菜单标题
+- 27.5 错误隔离：onRootError 与 onApplicationError（Fail 按钮实测）
 
-素材：官网 UI-DESKTOP §19；示例 ui-desktop-windows
+示例：`examples/ch27/`（windows）
 
-### 第 28 章　原生桌面能力
-- 28.1 先查询能力
-- 28.2 原生菜单
-- 28.3 自绘窗框与全屏
-- 28.4 工具窗口、模态窗口与文件对话框
-- 28.5 托盘图标
-- 28.6 Dock 与任务栏：角标、进度、Jump List 【新增】
-- 28.7 系统通知 【新增】
+### 第 28 章　原生桌面能力 【已完成】
+- 28.1 先查询能力（desktopCapabilities 分组）
+- 28.2 Notes 编辑器（官网示例 + 全屏 + 标题栏背景 + 只对主窗口确认关闭的修正）
+- 28.3 原生菜单：条目、四种包装、编辑角色、菜单栏快捷键是真绑定
+- 28.4 自绘窗框、异形窗口（片段）与全屏
+- 28.5 工具窗口、模态窗口（sheet）与文件面板；CloseRequested 经过同一个处理函数
+- 28.6 托盘图标（官网示例，实测关闭窗口后继续运行）
+- 28.7 Dock 与任务栏：平台对照、inbox Cone（角标、Dock 菜单、miniwindowCaption 实测）；进度与 Jump List 只给写法；打包后角标被通知授权屏蔽的观察
+- 28.8 系统通知：prepareNotifications、授权、发送/替换/撤回（系统日志核对），macOS 需打包 .app
 
-素材：官网 UI-DESKTOP §20；示例 ui-desktop-native、ui-desktop-tray；工具链示例 native-desktop；README scoop.desktop "系统通知"、scoop.window "多窗口、模态与窗框"
+示例：`examples/ch28/`（notes、tray、inbox/）
 
-### 第 29 章　异步与后台任务
+### 第 29 章　异步与后台任务 【已完成】
 - 29.1 UI 线程模型：等待用协程，计算用线程
-- 29.2 后台线程：ApplicationProxy 投递、协作式取消、新任务替换旧任务、进度节流、退出时回收
-- 29.3 协程：`runWithAsyncio`、应用作用域与取消
-- 29.4 网络请求与下载进度（download 示例）
+- 29.2 后台线程：primes（官网示例 + Toast Loading→结果；修正取消后停在 Cancelling…）；最新值信箱（ChecksumMailbox）；退出时回收
+- 29.3 协程：countdown（runWithAsyncio、Job 取消，日志核对取消时机）；与 createDeadline 的比较
+- 29.4 网络请求与下载进度：fetch（HttpClient 共用、原子提交、过期判断、取消异常重新抛出）；工具链 download 示例的下载加校验组合
 
-素材：官网 UI-DESKTOP §21、UI-STATE §5.6；示例 ui-desktop-worker；工具链示例 download
+示例：`examples/ch29/`（primes、countdown、fetch）
 
 ## 第九部分　质量与交付
 
-### 第 30 章　测试 UI
+### 第 30 章　测试 UI 【已完成】
 - 30.1 先把逻辑放进业务类
-- 30.2 一个可测试的 Cone
-- 30.3 纯状态测试
-- 30.4 在隐藏窗口中测试组件
-- 30.5 等待真实的帧
-- 30.6 在 Linux 和 Windows 上运行窗口测试
-- 30.7 截图验证外观，操作后的状态验证交互
+- 30.2 一个可测试的 Cone（官网购物清单，改用 read(scope)）
+- 30.3 纯状态测试与 scoop test 常用选项
+- 30.4 隐藏窗口测试；`@Test(useProcess = true)` 让每个窗口测试独立进程（实测去掉后报 one Application per process）
+- 30.5 等待真实的帧（@Ignore + --ignored，实测通过）
+- 30.6 Linux 与 Windows（来自官网，未验证）
+- 30.7 从外部驱动真实窗口：System Events 冒烟脚本 smoke.sh（实测通过）
 
-素材：官网 UI-TESTING；示例 ui-testing-cone；skill design.md UI 验证段
+示例：`examples/ch30/`（shopping/、smoke.sh）
 
-### 第 31 章　无障碍
-- 31.1 标准控件的默认语义与 ComponentSemantics
-- 31.2 表单语义：FieldTarget 关联标签、说明与错误
-- 31.3 模态范围与焦点
-- 31.4 自绘控件：SemanticsHandle 的角色、名称、状态与动作
-- 31.5 状态与公告：SemanticLive 与 announce 【部分新增】
-- 31.6 集合、表格与虚拟列表的语义（ItemSemantics）【新增】
-- 31.7 三个平台：AX／VoiceOver、UIA／讲述人、AT-SPI／Orca，以及验证方法
+### 第 31 章　无障碍 【已完成】
+- 31.1 读屏器看到的是什么（settings 示例的 AX 树对照表）
+- 31.2 名称优先来自看得见的文字；显式名称的两种情形；名称与说明的写法；ComponentSemantics 字段（automationId 即 AXIdentifier）
+- 31.3 表单（引第 13 章）
+- 31.4 模态范围（实测背景移出 AX 树）
+- 31.5 实时区域与公告（live、Toast、handle.announce；未用 VoiceOver 核对朗读）
+- 31.6 表格、长列表与集合（引第 17、20、26 章）
+- 31.7 自绘控件清单（引第 24 章）
+- 31.8 看得见的无障碍（对比度、颜色、文字缩放、偏好、键盘、点击区域）
+- 31.9 三个平台与检查方法
 
-素材：官网 UI-INTERACTION、UI-CUSTOM §17；工具链示例 accessibility；README scoop.ui "语义资源与原生 accessibility"、scoop.window "无障碍内容投影"；skill libraries.md（无障碍各条）
+示例：`examples/ch31/`（settings，改编自工具链 accessibility 示例，补上可见标签）
 
-### 第 32 章　性能 【新增，综述章】
-- 32.1 先测量：release 构建、`SCOOP_SURFACE_FPS` 帧率报告
-- 32.2 减少重新 render：依赖粒度、写入合并、拆分组件
-- 32.3 避免重新挂载：稳定 key
-- 32.4 大量数据：虚拟列表与按需子项
-- 32.5 绘制：drawLayer 缓存与停帧
-- 32.6 后台任务：投递节流、只保留最新进度
+### 第 32 章　性能 【已完成】
+- 32.1 先测量：configureFpsReportingFromEnvironment + SCOOP_SURFACE_FPS（实测 144 fps，停帧后无输出）；render 计数
+- 32.2 依赖粒度（Coarse/Fine 实测）；父组件 render 时子组件跟随，InputComparison 跳过（共享实例，实测）
+- 32.3 稳定 key
+- 32.4 大量数据
+- 32.5 绘制
+- 32.6 后台任务
 
-素材：散见官网各篇；skill libraries.md "macOS GUI 实际帧率"
+示例：`examples/ch32/`（renders）
 
-### 第 33 章　打包与分发 【新增】
-- 33.1 产物与运行依赖：可执行文件、GUI 运行库、资源
-- 33.2 `scoop bundle` 概览：.app、deb、rpm、AppImage、NSIS、MSI
-- 33.3 应用元数据、图标与附加资源
-- 33.4 签名（macOS codesign、Windows 可选签名）
-- 33.5 各平台验证清单
+### 第 33 章　打包与分发 【已完成】
+- 33.1 产物与运行依赖（otool -L、最低系统版本 27.0.1 与 MACOSX_DEPLOYMENT_TARGET）；用 executablePath() 定位资源
+- 33.2 scoop bundle 概览（格式、只能在对应系统打包、复用、JSON 输出）
+- 33.3 打包配置：公共字段、图标、files 的 kind 与布局、实测 .app 结构与 Info.plist、LaunchServices 启动读取资源
+- 33.4 签名（ad-hoc 实测；identity；公证需自行完成；Windows Authenticode 未验收）
+- 33.5 发布前检查清单
 
-素材：仓库 docs/scoop-bundle/DESIGN.md、PROGRESS.md；以工具链实际 `scoop bundle --help` 为准
+示例：`examples/ch33/`（greeter/，内嵌 [tool.bundle]）
 
 ## 第十部分　综合项目
 

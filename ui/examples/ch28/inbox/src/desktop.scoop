@@ -1,0 +1,165 @@
+package example.app
+
+import scoop.Result
+import scoop.desktop.notification.*
+import scoop.ui.*
+import scoop.ui.component.*
+import scoop.ui.component.desktop.*
+import scoop.window.*
+
+private val messageId = NotificationId("latest-message")
+
+private val readAction = NotificationActionId("mark-read")
+
+// The application root: menu bar, Dock / taskbar state and system notifications.
+class DesktopRoot(private val inbox: Inbox, scope: ApplicationScope) : ApplicationComponent(scope) {
+    // Owned by this root's scope; `notifications` is None when no launch was prepared.
+    private val desktop = scope.desktopController(Some(inbox.launch))
+    private val notifications = when (desktop.notifications) {
+        case Some(val center) -> Some(scope.notificationController(center))
+        case None -> None
+    }
+    init {
+        inbox.desktop = Some(this)
+    }
+
+    public override fun onMount() {
+        val inbox = this.inbox
+        inbox.capabilities.value = Some(desktop.application.capabilities())
+        // Clicks on our notifications, including the action button, arrive here.
+        notifications
+            ?.observe { event ->
+                when (event) {
+                    case Activated(_, val action, _) -> {
+                        if (action == Some(readAction)) inbox.markAllRead()
+                        inbox.window?.requestFocus()
+                    }
+
+                    case Closed(_, _) -> {}
+                    case Failed(_, val error) -> inbox.status.value = describe(error)
+                }
+            }
+        refresh(false)
+    }
+
+    // Queries the settings; with `ask`, shows the system's permission prompt if it has one.
+    fun refresh(ask: Boolean) {
+        val inbox = this.inbox
+        val center = when (notifications) {
+            case Some(val value) -> value
+
+            case None -> {
+                inbox.status.value = "Notifications are not prepared."
+                return
+            }
+        }
+        val done: (Result<NotificationSettings, NotificationError>) -> Unit = { result ->
+            when (result) {
+                case Success(val settings) -> {
+                    inbox.availability.value = Some(settings.availability)
+                    inbox.status.value = describe(settings.availability)
+                }
+
+                case Failure(val error) -> inbox.status.value = describe(error)
+            }
+        }
+        if (ask) center.requestPermission(done) else center.settings(done)
+    }
+
+    // Posting again with the same id replaces the previous notification.
+    fun notify(from: String, unread: Int) {
+        val center = notifications ?: return
+        if (inbox.availability.value != Some(NotificationAvailability.Available)) return
+        val inbox = this.inbox
+        center
+            .post(
+                messageId,
+                NotificationContent(
+                    f"New message from ${from}",
+                    f"You have ${unread} unread messages.",
+                    payload = from,
+                    actions = [NotificationAction(readAction, "Mark as Read")]
+                )
+            ) { result ->
+                when (result) {
+                    case Success(_) -> inbox.status.value = f"Notified: message from ${from}"
+                    case Failure(val error) -> inbox.status.value = describe(error)
+                }
+            }
+    }
+
+    fun withdraw() {
+        notifications?.withdraw(messageId) { _ -> }
+    }
+
+    public override fun render(): ApplicationContent {
+        val inbox = this.inbox
+        val unread = inbox.unread.value
+        val items = ArrayList<ApplicationItem>()
+        items
+            .add(
+                nativeApplicationMenuBar(
+                    nativeMenu {
+                        submenu(
+                            ViewKey.Text("app"),
+                            "Inbox",
+                            nativeMenu { role(ViewKey.Text("quit"), "Quit Inbox", MenuRole.Quit) }
+                        )
+                    },
+                    ViewKey.Text("menu")
+                )
+            )
+        // Application-wide: the Dock badge and the Dock menu (macOS).
+        items
+            .add(
+                nativeDesktop(desktop, ViewKey.Text("dock")) {
+                    badgeText = if (unread > 0) Some(f"${unread}") else None
+                    dockMenu = Some(
+                        nativeMenu {
+                            item(
+                                ViewKey.Text("new"),
+                                "Simulate New Message",
+                                { _ -> inbox.receive() }
+                            )
+                            item(
+                                ViewKey.Text("read"),
+                                "Mark All as Read",
+                                { _ -> inbox.markAllRead() }
+                            ) { enabled = unread > 0 }
+                        }
+                    )
+                }
+            )
+        // Per window: the minimized caption (macOS) and the taskbar preview tooltip (Windows).
+        when (inbox.window) {
+            case Some(val window) ->
+                items
+                    .add(
+                        nativeDesktopWindow(desktop, window, ViewKey.Text("main")) {
+                            miniwindowCaption = Some(f"Inbox — ${unread} unread")
+                            thumbnailTooltip = Some(f"${unread} unread messages")
+                        }
+                    )
+            case None -> {}
+        }
+        return ApplicationContent(items.toArray())
+    }
+}
+
+fun describe(value: NotificationAvailability): String = when (value) {
+    case Available -> "System notifications are on."
+    case PermissionRequired -> "Allow notifications to hear about new messages."
+    case Disabled -> "Notifications are turned off in system settings."
+    case NotConfigured -> "Notifications need the packaged application."
+    case ServiceUnavailable -> "The notification service is unavailable."
+}
+
+fun describe(error: NotificationError): String = when (error.kind) {
+    case Unsupported -> "This notification operation is unsupported."
+    case PermissionRequired -> "Notification permission is required."
+    case Disabled -> "Notifications are turned off in system settings."
+    case NotConfigured -> "Notifications need the packaged application."
+    case Unavailable -> "The notification service is unavailable."
+    case InvalidContent -> "The system rejected the notification."
+    case NativeFailure -> "The system could not deliver the notification."
+}

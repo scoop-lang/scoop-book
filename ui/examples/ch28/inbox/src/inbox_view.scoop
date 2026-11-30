@@ -1,0 +1,51 @@
+package example.app
+
+import scoop.desktop.notification.NotificationAvailability
+import scoop.graphics.Paint
+import scoop.ui.*
+import scoop.ui.component.*
+import scoop.ui.style.Insets
+import scoop.ui.style.currentThemeSource
+import scoop.ui.style.read
+
+fun yesNo(value: Boolean): String = if (value) "yes" else "no"
+
+class InboxView(private val inbox: Inbox, scope: ComponentScope) : Component(scope) {
+    private val theme = currentThemeSource()
+
+    public override fun render(): View {
+        val pageColor = this.theme.read(scope).tokens.palette.background.background
+        val inbox = this.inbox
+        val unread = inbox.unread.value
+        val capabilities = when (inbox.capabilities.value) {
+            case Some(val value) ->
+                f"Dock badge: ${yesNo(value.badgeText)} · " +
+                    f"Dock menu: ${yesNo(value.dockMenu)} · " +
+                    f"Jump List: ${yesNo(value.jumpListTasks)}"
+            case None -> ""
+        }
+        val askPermission = inbox.availability.value ==
+            Some(NotificationAvailability.PermissionRequired)
+        return frame(
+            column {
+                spacing = 12.0
+                typography(f"Unread messages: ${unread}", TypographyRole.H4)
+                row {
+                    spacing = 8.0
+                    button("Simulate New Message", { inbox.receive() })
+                    button("Mark All as Read", { inbox.markAllRead() }) {
+                        variant = ButtonVariant.Outline
+                        enabled = unread > 0
+                    }
+                }
+                label(inbox.status.value)
+                if (askPermission) button("Allow Notifications…", { inbox.desktop?.refresh(true) })
+                typography(capabilities, TypographyRole.Muted)
+            }
+        ) {
+            padding = Some(Insets.all(20.0))
+            alignment = Alignment(AxisAlignment.Start, AxisAlignment.Start)
+            style { background(Some(Paint(pageColor))) }
+        }
+    }
+}

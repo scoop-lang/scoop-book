@@ -24,7 +24,7 @@ scripts/check-examples.sh                 # 校验全部示例（默认使用 ~/
 scripts/check-examples.sh examples/ch04   # 只校验某一章
 ```
 
-示例按 `0.0.0-dev.local.20261128103912684963`（`3948d410`）版工具链校验，需要安装 GUI 组件（`scoop-install component add gui --target <目标>`）。可用 `SCOOP=/path/to/toolchain/bin/scoop scripts/check-examples.sh` 显式选择工具链。每个 GUI 程序的构建要二十秒左右，全部示例校验一遍需要几分钟。
+示例按 `0.0.0-dev.local.20261130110439447740`（`0013ba58`）版工具链校验，需要安装 GUI 组件（`scoop-install component add gui --target <目标>`）。可用 `SCOOP=/path/to/toolchain/bin/scoop scripts/check-examples.sh` 显式选择工具链。每个 GUI 程序的构建要二十秒左右，全部示例校验一遍需要几分钟。
 
 ## 示例约定
 
@@ -36,6 +36,7 @@ scripts/check-examples.sh examples/ch04   # 只校验某一章
 | `NAME_fail.scoop` | 演示错误写法，预期编译失败 |
 | `NAME_fail.error` | 报错中必须出现的文字，每行一段 |
 | `NAME/Cone.toml` | Cone 示例：fmt --check、check、test（有 `tests/` 时）、build；有 `expected.txt` 时运行并比对 |
+| `*.sh` | 辅助脚本（如第 30 章的冒烟测试），校验脚本不执行，需要手动运行核对 |
 
 书中出现的完整程序都应放在 `examples/` 下并能通过校验，不要直接把代码写进书稿。示例提交前先用 `scoop fmt` 格式化。
 

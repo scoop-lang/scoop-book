@@ -1,0 +1,29 @@
+package example.app
+
+import scoop.desktop.notification.prepareNotifications
+import scoop.ui.UiHost
+import scoop.ui.style.ThemeMode
+import scoop.ui.style.ThemeSource
+import scoop.ui.style.macos.macosTheme
+import scoop.window.*
+
+// Must be the same as `identifier` in Bundle.toml.
+internal val inboxApplicationId = "dev.scoop.book.inbox"
+
+fun main() {
+    // Before the Application exists: the system may start this process to deliver a click.
+    prepareNotifications(inboxApplicationId)
+        .use { launch ->
+            val inbox = Inbox(launch)
+            val options = applicationOptions {
+                applicationId = Some(inboxApplicationId)
+                lastWindowPolicy = LastWindowPolicy.Exit
+            }
+            context(ThemeSource(macosTheme(ThemeMode.Light))) {
+                UiHost(
+                    handler = { host, application, event -> inbox.event(host, application, event) }
+                )
+                    .use { host -> Application(options).run(host) }
+            }
+        }
+}

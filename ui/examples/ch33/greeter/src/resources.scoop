@@ -1,0 +1,42 @@
+package example.app
+
+import scoop.platform.env.executablePath
+import scoop.platform.fs.*
+
+internal val bundleIdentifier = "dev.scoop.book.greeter"
+
+/** Where a resource was found: inside an installed package, or in the source tree. */
+enum ResourceOrigin {
+    Package, Development
+}
+
+class Resource(val path: Path, val origin: ResourceOrigin)
+
+/**
+ * Finds a packaged resource relative to the real executable, never the working directory:
+ * macOS `.app`: Contents/MacOS/<name> → Contents/Resources;
+ * Linux deb/rpm/AppImage: usr/lib/<id>/bin/<name> → usr/share/<id>;
+ * Windows installers: <install dir>/<name>.exe → <install dir>/resources.
+ * Running from the Cone directory during development falls back to the source tree.
+ */
+fun findResource(relative: String): Resource? {
+    val name = Path.fromString(relative)
+    val directory = executablePath().parent
+    when (directory) {
+        case Some(val bin) -> {
+            val roots = [
+                bin.resolve(Path.fromString("../Resources")),
+                bin.resolve(Path.fromString("../../../share/" + bundleIdentifier)),
+                bin.resolve(Path.fromString("resources"))
+            ]
+            for (root in roots) {
+                val candidate = root.resolve(name)
+                if (candidate.exists()) return Some(Resource(candidate, ResourceOrigin.Package))
+            }
+        }
+
+        case None -> {}
+    }
+    if (name.exists()) return Some(Resource(name, ResourceOrigin.Development))
+    return None
+}

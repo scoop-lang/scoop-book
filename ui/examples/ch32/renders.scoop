@@ -1,0 +1,165 @@
+//! dep: scoop:scoop.graphics:0.1.0
+//! dep: scoop:scoop.surface:0.1.0
+//! dep: scoop:scoop.ui:0.1.0
+//! dep: scoop:scoop.ui.component:0.1.0
+//! dep: scoop:scoop.ui.style:0.1.0
+//! dep: scoop:scoop.ui.style.shadcn:0.1.0
+import scoop.graphics.Paint
+import scoop.surface.configureFpsReportingFromEnvironment
+import scoop.ui.*
+import scoop.ui.component.*
+import scoop.ui.style.*
+import scoop.ui.style.shadcn.shadcnTheme
+
+val rowCount = 3
+
+// Coarse: one State holds every value, so every reader depends on all of them.
+class CoarseList {
+    val values = state<Array<Int>>(Array<Int>(rowCount.toLong()) { _ -> 0 })
+
+    fun bump(index: Int) {
+        val next = ArrayList<Int>()
+        for (value in values.value)
+            next.add(value)
+        next[index.toLong()] = next[index.toLong()] + 1
+        values.value = next.toArray()
+    }
+}
+
+// Fine: one State per row, so a reader depends only on the row it reads.
+class FineList {
+    val values = Array<State<Int>>(rowCount.toLong()) { _ -> state(0) }
+
+    fun bump(index: Int) {
+        values[index.toLong()].value += 1
+    }
+}
+
+class CoarseRow(
+    private val props: Props<Int>,
+    private val list: CoarseList,
+    scope: ComponentScope
+) :
+    Component(
+        scope
+    ) {
+    private var renders = 0
+
+    public override fun render(): View {
+        renders += 1
+        val count = renders
+        val index = props.value
+        val list = this.list
+        // Reading the whole array registers a dependency on every row's value.
+        val value = list.values.value[index.toLong()]
+        return row {
+            spacing = 8.0
+            alignment = CrossAlignment.Center
+            button("+1", { list.bump(index) }) { size = ButtonSize.Sm }
+            label(f"Coarse row ${index}: ${value} · rendered ${count}×")
+        }
+    }
+}
+
+// One shared rule instance: the framework skips a row only when both descriptions use it.
+val sameIndex = InputComparison<Int> { before, after -> before == after }
+
+class FineRow(
+    private val props: Props<Int>,
+    private val list: FineList,
+    private val title: String,
+    scope: ComponentScope
+) :
+    Component(
+        scope
+    ) {
+    private var renders = 0
+
+    public override fun render(): View {
+        renders += 1
+        val count = renders
+        val index = props.value
+        val list = this.list
+        val title = this.title
+        // Only this row's State is read.
+        val value = list.values[index.toLong()].value
+        return row {
+            spacing = 8.0
+            alignment = CrossAlignment.Center
+            button("+1", { list.bump(index) }) { size = ButtonSize.Sm }
+            label(f"${title} row ${index}: ${value} · rendered ${count}×")
+        }
+    }
+}
+
+class RendersDemo(scope: ComponentScope) : Component(scope) {
+    private val coarse = CoarseList()
+    private val fine = FineList()
+    private val skipping = FineList()
+    private val spinning = state(false)
+    private val theme = currentThemeSource()
+
+    public override fun render(): View {
+        val pageColor = this.theme.read(scope).tokens.palette.background.background
+        val coarse = this.coarse
+        val fine = this.fine
+        val skipping = this.skipping
+        val spinning = this.spinning
+        val isSpinning = spinning.value
+        return frame(
+            column {
+                spacing = 8.0
+                for (index in 0 until rowCount)
+                    add(
+                        component(
+                            index,
+                            { props, mount -> CoarseRow(props, coarse, mount) },
+                            ViewKey.Text(f"coarse-${index}")
+                        )
+                    )
+                separator()
+                for (index in 0 until rowCount)
+                    add(
+                        component(
+                            index,
+                            { props, mount -> FineRow(props, fine, "Fine", mount) },
+                            ViewKey.Text(f"fine-${index}")
+                        )
+                    )
+                separator()
+                for (index in 0 until rowCount)
+                    add(
+                        component(
+                            index,
+                            { props, mount -> FineRow(props, skipping, "Skipping", mount) },
+                            ViewKey.Text(f"skipping-${index}"),
+                            comparison = Some(sameIndex)
+                        )
+                    )
+                separator()
+                row {
+                    spacing = 8.0
+                    alignment = CrossAlignment.Center
+                    button(
+                        if (isSpinning) "Stop spinner" else "Start spinner",
+                        { spinning.value = !spinning.value }
+                    ) { variant = ButtonVariant.Outline }
+                    // An animation asks for frames only while it runs.
+                    spinner { running = isSpinning }
+                }
+            }
+        ) {
+            padding = Some(Insets.all(20.0))
+            alignment = Alignment(AxisAlignment.Start, AxisAlignment.Start)
+            style { background(Some(Paint(pageColor))) }
+        }
+    }
+}
+
+fun main() {
+    // macOS only: with SCOOP_SURFACE_FPS=1, report presented frames on stderr.
+    configureFpsReportingFromEnvironment()
+    context(ThemeSource(shadcnTheme(ThemeMode.Light))) {
+        runUiApplication("Renders", { scope -> RendersDemo(scope) })
+    }
+}
