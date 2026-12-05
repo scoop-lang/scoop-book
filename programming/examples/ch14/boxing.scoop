@@ -27,9 +27,7 @@ fun main() {
     }
 
     val a: Any = p
-    val b: Any = p
     println(a === a)
-    println(a === b)
 
     if (d is Point) {
         println(d.x + d.y)
