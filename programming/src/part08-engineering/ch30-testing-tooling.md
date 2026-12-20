@@ -387,10 +387,10 @@ when = { os = "linux" }
 
 ## 30.10　交叉编译
 
-`--target` 为其他平台编译。默认安装只包含本机平台的库，先用 `scoop-install` 安装目标平台。以下是在一台 Apple Silicon 的 Mac 上，为 Intel Mac 编译第 28 章 `scoop new` 生成的 `hello`：
+`--target` 为其他平台编译。默认安装只包含本机平台的库，先用 `scoopup` 安装目标平台。以下是在一台 Apple Silicon 的 Mac 上，为 Intel Mac 编译第 28 章 `scoop new` 生成的 `hello`：
 
 ```text
-$ scoop-install target list
+$ scoopup target list
 aarch64-apple-darwin (installed)
 x86_64-apple-darwin
 aarch64-apple-ios (installed)
@@ -398,7 +398,7 @@ aarch64-apple-ios-sim (installed)
 aarch64-unknown-linux-ohos
 $ scoop build --release --target x86_64-apple-darwin
 error[E2201]: ~/.scoop/toolchains/0.0.0-dev.20261201-aarch64-apple-darwin/lib/x86_64-apple-darwin/scoop.core.slib: No such file or directory (os error 2)
-$ scoop-install target add x86_64-apple-darwin
+$ scoopup target add x86_64-apple-darwin
 $ scoop build --release --target x86_64-apple-darwin
 built target/x86_64-apple-darwin/release/dev.example/hello/hello (release)
 $ file target/x86_64-apple-darwin/release/dev.example/hello/hello
@@ -407,10 +407,10 @@ $ ./target/x86_64-apple-darwin/release/dev.example/hello/hello
 Hello, Scoop!
 ```
 
-（`scoop-install target add` 下载目标平台的库，它的输出这里省略了。）
+（`scoopup target add` 下载目标平台的库，它的输出这里省略了。）
 
-- 没有安装目标平台时，报错只说找不到 `scoop.core.slib`，并没有提示要安装目标。看到 `lib/<平台>/` 下的文件不存在，就用 `scoop-install target add` 安装。
-- 能安装哪些目标取决于工具链运行的宿主平台，用 `scoop-install target list` 查看。上面的 Mac 可以为 macOS（两种处理器）、iOS 及其模拟器和 HarmonyOS 编译，不能为 Linux 和 Windows 编译。
+- 本例使用的工具链只提示找不到 `scoop.core.slib`。看到 `lib/<平台>/` 下的文件不存在，就用 `scoopup target add` 安装。
+- 用 `scoopup target list` 查看当前工具链能安装哪些目标。示例所用的版本在 Mac 上提供 macOS（两种处理器）、iOS 及其模拟器和 HarmonyOS 目标。其他版本可提供不同的目标。
 - 输出放在 `target/<目标平台>/` 下，不同平台的产物互不覆盖。
 - 第 28 章 `[[sources]]` 的 `when` 和第 29 章依赖上的 `when` 都按目标平台判断。
 - `Cone.lock` 中会增加这个平台的记录（第 29 章）。
@@ -431,7 +431,7 @@ scoop doc --workspace --deny-doc-warnings --locked
 - `--locked` 保证使用提交的 `Cone.lock`（第 29 章）。`scoop test` 需要测试用途的记录，`Cone.lock` 中没有时会报 “no locked resolution for … / test / …”。在本机运行一次 `scoop test`（或 `scoop pm resolve --purpose test`）后提交 `Cone.lock` 即可。
 - 编译需要下载依赖的源码，CI 机器要能访问依赖的 registry 和 Git 仓库。
 
-用 GitHub Actions 时，配置大致如下。安装脚本的参数与 `scoop-install toolchain install` 相同，这里指定了工具链版本（应与项目的 `scoop-toolchain.toml` 一致，第 2 章），`--skip-docs` 跳过生成离线文档以节省时间：
+用 GitHub Actions 时，配置大致如下。安装脚本的参数与 `scoopup toolchain install` 相同，这里指定了工具链版本（应与项目的 `scoop-toolchain.toml` 一致，第 2 章），`--skip-docs` 跳过生成离线文档以节省时间：
 
 ```yaml
 name: ci
@@ -485,7 +485,7 @@ jobs:
 - **在 CI 中使用拼错的 `--filter`**：没有选中任何用例时退出码仍然是 0。
 - **调用 `exit` 或修改进程级状态的用例没有隔离**：它会影响同一进程中的其他用例，用 `useProcess = true`。
 - **在 debug 构建中测量性能**：用 `--release`。
-- **交叉编译前没有安装目标平台**：报错是找不到 `scoop.core.slib`，用 `scoop-install target add` 安装。
+- **交叉编译前没有安装目标平台**：报错是找不到 `scoop.core.slib`，用 `scoopup target add` 安装。
 - **CI 的平台和开发机不同，`Cone.lock` 中却只有开发机平台的记录**：`--locked` 会失败。
 
 ## 小结
@@ -499,7 +499,7 @@ jobs:
 - `scoop doc` 生成离线的 API 文档网站，文档问题以 `W18xx` 警告报告，`--deny-doc-warnings` 让警告导致失败。
 - 诊断是一棵树：主诊断、`note`、`cause` 和 `help`；`--message-format json` 在标准错误中输出 schema 2 的逐行 JSON，`notes` 递归保存附属信息。
 - debug 和 release 的语义相同，区别在优化、调试信息、调用栈和符号；开发用 debug，测量和交付用 release。
-- `--target` 交叉编译，目标平台要先用 `scoop-install target add` 安装；`Cone.lock` 按平台分别记录。
+- `--target` 交叉编译，目标平台要先用 `scoopup target add` 安装；`Cone.lock` 按平台分别记录。
 
 ## 练习
 

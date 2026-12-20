@@ -2,7 +2,7 @@
 
 本章把 Scoop 装到你的电脑上，并运行第一个程序。读完本章，你会知道：
 
-- 怎样用安装脚本或 `scoop-install` 安装和管理工具链；
+- 怎样用安装脚本或 `scoopup` 安装和管理工具链；
 - 怎样运行一个单文件程序，`--release` 是什么意思；
 - `main` 函数有哪几种合法的写法，命令行参数从哪里开始；
 - `scoop fmt`、`scoop check`、`scoop run` 分别做什么；
@@ -11,7 +11,7 @@
 
 ## 2.1　安装工具链
 
-Scoop 的安装由独立的安装器 **`scoop-install`** 负责：它下载指定版本的工具链，安装本机目标平台的预编译库，并管理多个版本。官网提供的一行安装脚本只做一件事：下载适合本机的 `scoop-install`，再用它安装最新的工具链。
+**`scoopup`** 是 Scoop 的工具链管理器。它可以安装和切换不同版本的工具链，也能为其他目标平台添加预编译库。官网的安装脚本会先下载适合本机的 `scoopup`，再用它安装最新的工具链。日后要安装扩展命令时，用的是 `scoop install`。
 
 ### 支持的平台
 
@@ -55,7 +55,7 @@ irm https://scoop-lang.org/install.ps1 | iex
 
 > **注意：Windows 上的命令叫 `sco`**
 >
-> Windows 上有一个同样叫 `scoop` 的知名包管理器。为了避免冲突，Scoop 语言在 Windows 上的主命令是 **`sco`**。本书中所有的 `scoop …` 命令，在 Windows 上都写作 `sco …`，例如 `sco run hello.scoop`。安装器仍然叫 `scoop-install`，其他工具和 `SCOOP_*` 环境变量也保持原名。
+> Windows 上有一个同样叫 `scoop` 的知名包管理器。为了避免冲突，Scoop 语言在 Windows 上的主命令是 **`sco`**。本书中所有的 `scoop …` 命令，在 Windows 上都写作 `sco …`，例如 `sco run hello.scoop`。各平台都用 `scoopup` 管理工具链，其他工具和 `SCOOP_*` 环境变量也保持原名。
 
 ### 确认安装成功
 
@@ -67,22 +67,22 @@ scoop --version
 
 ## 2.2　管理工具链版本
 
-日常使用只需要记住一条命令：
+日常升级工具链用下面的命令。
 
 ```sh
-scoop-install update
+scoopup update
 ```
 
-它安装最新的工具链并切换为默认版本，旧版本继续保留，所以升级出了问题可以随时切回去。其他常用的管理命令：
+它先检查 `scoopup` 自身的更新，再安装最新的工具链并切换为默认版本。旧版本继续保留，升级后可以随时切回去。下面几条命令可用来查看和切换版本。
 
 ```sh
-scoop-install show                # 当前状态
-scoop-install toolchain list      # 已安装的版本
-scoop-install default 0.0.0-dev.20261201   # 切换默认版本
+scoopup show                               # 当前状态
+scoopup toolchain list                     # 已安装的版本
+scoopup default 0.0.0-dev.20261201         # 切换默认版本
 scoop +0.0.0-dev.20261201 --version        # 临时用某个版本执行一条命令
 ```
 
-默认安装只包含宿主命令、本机目标平台的预编译基础库，以及供语言服务器做源码导航用的库源码。图形界面库、交叉编译用的其他目标平台等可以按需添加，例如 `scoop-install component add gui --target aarch64-apple-darwin`。`scoop-install target list` 和 `scoop-install component list` 会列出可用的选项。
+默认安装只选择本机的目标平台。用 `scoopup target list` 查看可用目标，用 `scoopup component list` 查看当前版本提供的可选组件。例如，在 Apple Silicon 的 Mac 上可以用 `scoopup target add x86_64-apple-darwin` 添加 Intel Mac 的目标包。
 
 团队项目通常希望每个人用同一个版本。在项目根目录（或者它的任意上级目录）放一个 `scoop-toolchain.toml`：
 
@@ -356,7 +356,7 @@ code --install-extension ~/.scoop/toolchains/<版本>-<宿主>/tooling/scoop-lan
 
 ## 小结
 
-- 用 `curl -fsSL https://scoop-lang.org/install.sh | sh`（Windows 上用 `install.ps1`）安装；`scoop-install update` 升级，`scoop-toolchain.toml` 为项目固定版本。
+- 用 `curl -fsSL https://scoop-lang.org/install.sh | sh`（Windows 上用 `install.ps1`）安装；`scoopup update` 升级，`scoop-toolchain.toml` 为项目固定版本。
 - Windows 上的命令是 `sco`。
 - `scoop run file.scoop --release` 编译并运行单文件程序，产物在 `target/` 下。
 - `main` 有四种合法形式；返回 `Int` 时作为退出码；`args[0L]` 是程序路径。
