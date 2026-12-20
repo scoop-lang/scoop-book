@@ -12,7 +12,7 @@
 
 ## 27.1　runUiApplication 做了什么
 
-`runUiApplication` 是 `scoop.ui` 中一个很短的函数，工具链的源码（`<Root>/src/scoop.ui/platform/desktop/application.scoop`，`<Root>` 是 `scoop-install show` 显示的工具链根目录）中，它的全部内容是：
+`runUiApplication` 是 `scoop.ui` 中一个很短的函数。用 `scoopup show` 可以看到当前工具链的根目录 `Root`。在本书使用的版本中，打开 `<Root>/src/scoop.ui/platform/desktop/application.scoop` 就能看到这个函数的完整实现。
 
 ```scoop
 public fun <C: Component> runUiApplication(

@@ -126,13 +126,15 @@ Scoop UI 支持三类桌面平台：
 
 Linux musl 目标不提供图形界面。在 Linux 上，程序默认在有 `WAYLAND_DISPLAY` 时使用 Wayland，否则使用 X11；也可以用环境变量 `SCOOP_WINDOW_BACKEND=wayland` 或 `x11` 明确指定。
 
-默认安装的工具链不含图形库，需要单独添加 GUI 组件。在 Apple Silicon 的 Mac 上：
+先按《Scoop 程序设计》[第 2 章](../../programming/part01-start/ch02-getting-started.html)或官网的快速开始安装工具链。用 `scoopup component list` 查看当前版本提供的组件，已安装的组件会标有 `(installed)`。
+
+本书示例使用的工具链将图形库作为单独的 `gui` 组件提供。如果列表中有 `gui` 且还没安装，在 Apple Silicon 的 Mac 上可以运行下面的命令。
 
 ```sh
-scoop-install component add gui --target aarch64-apple-darwin
+scoopup component add gui --target aarch64-apple-darwin
 ```
 
-其他平台把 `--target` 换成对应的目标。`scoop-install component list` 列出本机可以安装的组件，已经装好的会标明 `(installed)`：
+其他平台把 `--target` 后的值换成对应的目标。安装后再次运行 `scoopup component list`，本书所用版本的输出如下。
 
 ```text
 sources (installed)
@@ -140,8 +142,6 @@ vendor
 gui --target aarch64-apple-darwin (installed)
 gui --target x86_64-apple-darwin
 ```
-
-还没有安装工具链的话，先按《Scoop 程序设计》[第 2 章](../../programming/part01-start/ch02-getting-started.html)或官网的快速开始安装。
 
 > **注意：Windows 上的命令叫 `sco`**
 >
@@ -170,10 +170,10 @@ gui --target x86_64-apple-darwin
 - 组件是一直存在的 class 实例，状态是它的字段；`state(...)` 不能写在 `render()` 里。
 - 界面由 Scoop 用 Skia 自己绘制，外观由主题决定；窗口、菜单、对话框、托盘、输入法和无障碍使用系统的原生实现。
 - 框架 `scoop.ui` 与控件库 `scoop.ui.component` 分离，自定义控件与内置控件地位相同。
-- macOS 和 Linux GNU 已完成运行验证，Windows 的部分交互验证仍在补齐；GUI 组件需要用 `scoop-install component add gui` 单独安装。
+- macOS 和 Linux GNU 已完成运行验证，Windows 的部分交互验证仍在补齐；对于单独提供 GUI 组件的工具链，用 `scoopup component add gui` 安装。
 
 ## 练习
 
-1. 用 `scoop-install component list` 查看本机的 GUI 组件是否已经安装，没有的话装上。
+1. 用 `scoopup component list` 查看当前版本提供的组件。如果有单独的 GUI 组件，确认它是否已安装。
 2. 按 1.1 节的步骤运行 Gallery。在 Style 下拉框里切换五套风格，观察同一个页面上哪些东西变了、哪些没变。
 3. 在 Gallery 里点一下 “Switch to RTL”，看看界面布局怎样变化。再打开系统的读屏器（macOS 上按 ⌘F5 开关 VoiceOver），用它在 Button 页上找到 Continue 按钮。
